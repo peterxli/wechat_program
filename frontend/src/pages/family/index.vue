@@ -5,7 +5,7 @@ import { changedValue } from '../../events';
 import { computed, ref } from 'vue';
 import { onShareAppMessage } from '@dcloudio/uni-app';
 import { api, type Schemas } from '../../api/client';
-import { addDays, meals, monday, stages, validateAdult, validateBaby, weekdays } from '../../domain';
+import { addDays, meals, monday, familyInvitePath, SEASONING_STAGE_LABELS, validateAdult, validateBaby, weekdays } from '../../domain';
 import { confirm, copy, renew, toast } from '../../services';
 import { openTab, useAction } from '../../page';
 import { useSession } from '../../stores/session';
@@ -130,9 +130,7 @@ function makeInvite() {
 }
 onShareAppMessage(() => ({
   title: invite.value ? '邀请你加入「' + invite.value.familyName + '」' : '宝宝每日食谱',
-  path: invite.value
-    ? '/pages/onboarding/index?inviteToken=' + encodeURIComponent(invite.value.token)
-    : '/pages/menu/index',
+  path: familyInvitePath(invite.value),
 }));
 function editMember(value: Schemas['FamilyMemberDto']) {
   member.value = value;
@@ -234,7 +232,7 @@ async function subscribe() {
     <view v-if="baby" class="card">
       <view class="subtitle">宝宝档案 · {{ session.family?.baby.ageLabel }}</view>
       <view v-if="session.family?.baby.shouldPromptStageUpgrade" class="banner warn">
-        <view>按当前月龄建议切换到{{ stages[session.family.baby.recommendedStage] }}阶段</view>
+        <view>按当前月龄建议切换到{{ SEASONING_STAGE_LABELS[session.family.baby.recommendedStage] }}</view>
         <button
           v-if="session.writable"
           @tap="baby.seasoningStage = session.family.baby.recommendedStage"

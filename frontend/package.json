@@ -9,7 +9,7 @@
     "dev:h5": "uni -p h5",
     "type-check": "vue-tsc --noEmit",
     "test": "vitest run",
-    "types:api": "git show a0b14dd9f35385f9eb38e0f4f4d99b10f8da08c3:contracts/openapi.yaml | openapi-typescript -o src/api/schema.ts"
+    "types:api": "openapi-typescript ../contracts/openapi.yaml -o src/api/schema.ts"
   },
   "dependencies": {
     "@dcloudio/uni-app": "3.0.0-5030920261208003",

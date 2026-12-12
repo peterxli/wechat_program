@@ -7,7 +7,7 @@ import { split, stock, storage } from '../../domain';
 import { confirm, toast } from '../../services';
 import { openTab, useAction } from '../../page';
 import { useSession } from '../../stores/session';
-import { chooseAndUpload } from '../../media';
+import { recognizeInventoryImages } from '../../media';
 import TabPage from '../../components/TabPage.vue';
 import Choice from '../../components/Choice.vue';
 import Sheet from '../../components/Sheet.vue';
@@ -120,25 +120,14 @@ function batch() {
     await load();
   });
 }
-const noFood = '图片较模糊或未识别到食材，请重拍上传或改用手动快速录入';
 function recognize() {
-  panel.value = 'recognize';
+  panel.value = "recognize";
   candidates.value = [];
-  imageWarning.value = '';
+  imageWarning.value = "";
   void run(async () => {
-    try {
-      const imageUrls = await chooseAndUpload(5, 'SAM_ORDER_IMAGE');
-      const result = await api('/inventory/recognize-image', 'POST', { body: { imageUrls } });
-      candidates.value = result.candidates.map((x) => ({
-        ...x,
-        selected: x.selectedByDefault && x.isFood,
-      }));
-      if (!result.candidates.some((x) => x.isFood)) imageWarning.value = noFood;
-      else if (result.emptyWarning) imageWarning.value = result.emptyWarning;
-    } catch (error) {
-      imageWarning.value = noFood;
-      throw error;
-    }
+    const result = await recognizeInventoryImages();
+    candidates.value = result.candidates;
+    imageWarning.value = result.warning;
   });
 }
 function fridgeSaved() {

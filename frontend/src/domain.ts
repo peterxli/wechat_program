@@ -21,7 +21,42 @@ export const storage = {
   GRAIN_DRY: '主食干货',
 } as const
 export const stock = { PLENTY: '有', LOW: '快没了', OUT: '用完了' } as const
-export const stages = { NO_SALT: '无盐', LIGHT_SALT: '少盐', FAMILY_LIGHT: '家庭清淡' } as const
+export const SEASONING_STAGE_LABELS = {
+  NO_SALT: '无盐无调味（<12月）',
+  LIGHT_SALT: '少盐少酱油·逐步大人同吃',
+  FAMILY_LIGHT: '家庭清淡同吃（24月+）',
+} satisfies Record<Schemas['SeasoningStage'], string>
+
+export function familyInvitePath(invite?: Pick<Schemas['FamilyInviteDto'], 'token' | 'sharePath'>) {
+  if (!invite) return '/pages/menu/index'
+  return invite.sharePath || '/pages/onboarding/index?inviteToken=' + encodeURIComponent(invite.token)
+}
+
+const uncertainFieldLabels: Record<string, string> = {
+  name: '菜名',
+  targetAudience: '适用对象',
+  ingredients: '食材',
+  steps: '做法',
+  mealTypes: '适用餐次',
+  babyPrepNotes: '宝宝处理细节',
+  makerStyles: '制作人风格',
+  isFrozenSemi: '是否为冷冻半成品',
+  imageUrl: '成品配图',
+  isIncompleteDraft: '草稿完整度',
+  flavorTags: '口味',
+  minAgeMonths: '适用月龄',
+  cookMinutes: '耗时',
+  supportsHiddenVeg: '是否支持藏菜',
+}
+export function uncertainRecipeLabels(fields: string[]) {
+  return [
+    ...new Set(
+      fields.map((field) =>
+        Object.hasOwn(uncertainFieldLabels, field) ? uncertainFieldLabels[field] : '其他内容',
+      ),
+    ),
+  ]
+}
 export const counts = { '1': '1 道', '2': '2 道', '2_3': '2–3 道', '3': '3 道', '4': '4 道' } as const
 export const flavors = {
   HOME_LIGHT: '家常清淡',
@@ -170,7 +205,7 @@ export function recipePayload(value: Schemas['RecipeUpsertRequest']): Schemas['R
     steps,
     babyPrepNotes,
     isDraft,
-  } = value;
+  } = value
   return {
     name: name.trim(),
     imageUrl,
@@ -187,5 +222,5 @@ export function recipePayload(value: Schemas['RecipeUpsertRequest']): Schemas['R
     steps: steps?.trim(),
     babyPrepNotes: babyPrepNotes?.trim(),
     isDraft,
-  };
+  }
 }

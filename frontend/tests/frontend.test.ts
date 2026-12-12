@@ -26,54 +26,28 @@ describe('transport adapters', () => {
     const callContainer = vi.fn((options) =>
       options.success({ statusCode: 201, data: { data: { url: '/image' } } }),
     )
-    const readFile = vi.fn((options) => options.success({ data: 'AA==' }))
-    vi.stubGlobal('wx', { cloud: { init, callContainer }, getFileSystemManager: () => ({ readFile }) })
+    vi.stubGlobal('wx', { cloud: { init, callContainer } })
     const service = new CloudContainerTransport('cloud-test', 'meals')
     await service.request('/menus/range?startDate=2026-12-12', 'GET')
-    expect(unwrap(await service.upload('/temp/photo.png', 'RECIPE_PHOTO'))).toEqual({ url: '/image' })
+    const payload = {
+      bizType: 'RECIPE_PHOTO',
+      filename: 'photo.png',
+      contentType: 'image/png',
+      base64Data: 'iVBORw0KGgo=',
+    }
+    expect(unwrap(await service.request('/assets/upload-base64', 'POST', payload))).toEqual({
+      url: '/image',
+    })
     expect(init).toHaveBeenCalledTimes(1)
-    expect(readFile).toHaveBeenCalledWith(
-      expect.objectContaining({ filePath: '/temp/photo.png', encoding: 'base64' }),
-    )
     expect(callContainer).toHaveBeenLastCalledWith(
       expect.objectContaining({
         path: '/api/v1/assets/upload-base64',
         method: 'POST',
         config: { env: 'cloud-test' },
         header: { 'X-WX-SERVICE': 'meals' },
-        data: {
-          bizType: 'RECIPE_PHOTO',
-          filename: 'photo.png',
-          contentType: 'image/png',
-          base64Data: 'AA==',
-        },
+        data: payload,
       }),
     )
-  })
-  it('rejects unreadable cloud images before sending', async () => {
-    const callContainer = vi.fn()
-    vi.stubGlobal('wx', {
-      cloud: { init: vi.fn(), callContainer },
-      getFileSystemManager: () => ({ readFile: (x: { fail: () => void }) => x.fail() }),
-    })
-    await expect(
-      new CloudContainerTransport('cloud-test', 'meals').upload('/bad', 'RECIPE_PHOTO'),
-    ).rejects.toThrow('无法读取图片')
-    expect(callContainer).not.toHaveBeenCalled()
-  })
-  it('rejects an oversized encoded cloud request before calling the gateway', async () => {
-    const callContainer = vi.fn()
-    vi.stubGlobal('wx', {
-      cloud: { init: vi.fn(), callContainer },
-      getFileSystemManager: () => ({
-        readFile: (x: { success: (data: { data: string }) => void }) =>
-          x.success({ data: 'A'.repeat(100000) }),
-      }),
-    })
-    await expect(
-      new CloudContainerTransport('cloud-test', 'meals').upload('/oversized.jpg', 'SAM_ORDER_IMAGE'),
-    ).rejects.toThrow('请求过大')
-    expect(callContainer).not.toHaveBeenCalled()
   })
   it('shares 401 login across concurrent requests and retries with Bearer once', async () => {
     const login = vi.fn((options) => options.success({ code: 'fixture-code' }))

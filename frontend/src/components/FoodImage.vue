@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { assetUrl } from '../api/client'
 const props = withDefaults(defineProps<{ src?: string; name: string; variant?: 'thumb' | 'small' | 'detail' | 'dinner' }>(), { variant: 'thumb' })
 const loaded = ref(false)
 const failed = ref(false)
@@ -10,7 +11,7 @@ const initial = computed(() => Array.from(props.name.trim())[0] || '')
 <template>
   <view class="food" :class="variant">
     <text v-if="!src || failed" class="initial">{{ initial }}</text>
-    <image v-if="src && !failed" :src="src" :alt="name" class="picture" :class="{ loaded }" lazy-load mode="aspectFill" @load="loaded = true" @error="failed = true" />
+    <image v-if="src && !failed" :src="assetUrl(src)" :alt="name" class="picture" :class="{ loaded }" lazy-load mode="aspectFill" @load="loaded = true" @error="failed = true" />
     <slot />
   </view>
 </template>

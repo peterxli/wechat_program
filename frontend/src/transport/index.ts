@@ -3,7 +3,6 @@ export type Reply = { statusCode: number; data: unknown }
 export interface TransportAdapter {
   readonly maxImageBytes: number
   request(path: string, method: Method, data?: object): Promise<Reply>
-  upload(filePath: string, bizType: string): Promise<Reply>
 }
 export class OfflineError extends Error {}
 export const offlineMessage = '当前网络不可用，已为你保留已填内容，请恢复网络后重试'
@@ -63,22 +62,6 @@ export class HttpsTransport implements TransportAdapter {
   request(path: string, method: Method, data?: object) {
     return this.authorized((token) => this.raw(path, method, data, token))
   }
-  upload(filePath: string, bizType: string) {
-    return this.authorized(
-      (token) =>
-        new Promise<Reply>((resolve, reject) =>
-          uni.uploadFile({
-            url: this.base + '/assets/upload',
-            filePath,
-            name: 'file',
-            formData: { bizType },
-            header: this.headers(token),
-            success: resolve,
-            fail: () => reject(networkError()),
-          }),
-        ),
-    )
-  }
 }
 export class CloudContainerTransport implements TransportAdapter {
   // The container gateway limits the entire request to 100 KB, including JSON and Base64 expansion.
@@ -111,29 +94,6 @@ export class CloudContainerTransport implements TransportAdapter {
           ),
       }),
     )
-  }
-  async upload(filePath: string, bizType: string): Promise<Reply> {
-    if (typeof wx === 'undefined' || !wx.getFileSystemManager)
-      throw new Error('请在微信小程序中上传图片')
-    const base64Data = await new Promise<string>((resolve, reject) =>
-      wx.getFileSystemManager().readFile({
-        filePath,
-        encoding: 'base64',
-        success: (result) =>
-          typeof result.data === 'string' ? resolve(result.data) : reject(new Error('无法读取图片')),
-        fail: () => reject(new Error('无法读取图片，请重新选择')),
-      }),
-    )
-    if (base64Data.length > Math.ceil(this.maxImageBytes / 3) * 4)
-      throw new Error('图片上传请求过大，请重新选图')
-    const ext = filePath.split('.').pop()?.toLowerCase()
-    const image = ext === 'png' || ext === 'gif' || ext === 'webp' ? ext : 'jpeg'
-    return this.request('/assets/upload-base64', 'POST', {
-      bizType,
-      filename: 'photo.' + image,
-      contentType: 'image/' + image,
-      base64Data,
-    })
   }
 }
 export function createTransport(env: Partial<ImportMetaEnv>) {

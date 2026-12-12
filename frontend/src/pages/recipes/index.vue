@@ -5,7 +5,7 @@ import { changedValue } from '../../events';
 import { computed, ref } from 'vue';
 import { onReachBottom, onPullDownRefresh } from '@dcloudio/uni-app';
 import { api, type Schemas } from '../../api/client';
-import { audience, diners, meals, styles, validateRecipe, recipePayload } from '../../domain';
+import { audience, diners, meals, styles, validateRecipe, recipePayload, uncertainRecipeLabels } from '../../domain';
 import { cacheWrite, cached, confirm, toast } from '../../services';
 import { openTab, useAction } from '../../page';
 import { useSession } from '../../stores/session';
@@ -360,7 +360,7 @@ function batch() {
         /></view>
         <FoodImage :src="draft.form.imageUrl" :name="draft.form.name" />
         <view v-if="draft.uncertainFields.length" class="chip warn"
-          >待核对：{{ draft.uncertainFields.join('、') }}</view
+          >待核对：{{ uncertainRecipeLabels(draft.uncertainFields).join('、') }}</view
         >
         <view v-if="draft.form.isDraft" class="chip warn">待补全</view
         ><view v-if="draft.duplicateExistingId">与自家菜谱重名</view>

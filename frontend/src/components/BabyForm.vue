@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import Choice from './Choice.vue';
 import TagEditor from './TagEditor.vue';
-import { dateKey, stages } from '../domain';
+import { dateKey, SEASONING_STAGE_LABELS } from '../domain';
 import type { Schemas } from '../api/client';
 defineProps<{ errors?: Record<string, string> }>();
 const baby = defineModel<Schemas['BabyProfileUpdateRequest']>({ required: true });
@@ -26,7 +26,7 @@ const baby = defineModel<Schemas['BabyProfileUpdateRequest']>({ required: true }
     <view v-if="errors?.birthDate" class="danger">{{ errors.birthDate }}</view>
     <Choice
       label="调味阶段"
-      :options="stages"
+      :options="SEASONING_STAGE_LABELS"
       :model-value="baby.seasoningStage"
       @update:model-value="baby.seasoningStage = $event as Schemas['SeasoningStage']"
     />

@@ -76,9 +76,9 @@ export async function api<P extends keyof paths, M extends Method>(
     ),
   )
 }
-export async function upload(
-  filePath: string,
-  bizType: Schemas['AssetBizType'],
-): Promise<Schemas['UploadedAssetDto']> {
-  return unwrap(await transport.upload(filePath, bizType))
+
+export function assetUrl(url: string, apiBase: string = import.meta.env.VITE_API_BASE_URL || '') {
+  if (!url.startsWith('/api/v1/assets/')) return url
+  const origin = /^https?:\/\/[^/]+/i.exec(apiBase)?.[0]
+  return origin ? origin + url : url
 }

@@ -2242,6 +2242,10 @@ export interface components {
             relationLabel: string;
             /** Format: date-time */
             expiresAt: string;
+            /**
+             * @description 固定权威路径格式：/pages/onboarding/index?inviteToken={token}
+             * @example /pages/onboarding/index?inviteToken=abc123
+             */
             sharePath: string;
         };
         FamilyJoinRequest: {
