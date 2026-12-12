@@ -12,7 +12,7 @@ async function compress(src: string, width: number, height: number, quality: num
   canvas.height = height
   const context = canvas.getContext('2d')
   if (!context) throw new Error('图片压缩失败，请重新选择')
-  context.fillStyle = '#fff'
+  context.fillStyle = getComputedStyle(document.querySelector('.tk-root') ?? document.body).getPropertyValue('--c-on-strong').trim()
   context.fillRect(0, 0, width, height)
   context.drawImage(image, 0, 0, width, height)
   const blob = await new Promise<Blob>((resolve, reject) =>
@@ -67,8 +67,8 @@ export async function chooseAndUpload(count: number, bizType: Schemas['AssetBizT
     )
     let acceptedPath: string | undefined
     for (const [maxSide, quality] of [
-      [1280, 75],
-      [1280, 45],
+      [1200, 80],
+      [1200, 45],
       [1080, 40],
       [800, 35],
     ]) {

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import FoodImage from "../../components/FoodImage.vue";
+import StateBlock from "../../components/StateBlock.vue";
 import { changedValue } from '../../events';
 import { computed, ref } from 'vue';
 import { onShareAppMessage } from '@dcloudio/uni-app';
@@ -242,7 +244,7 @@ async function subscribe() {
       </view>
       <template v-if="session.writable"
         ><BabyForm v-model="baby" :errors="babyErrors" /><button
-          class="primary"
+          :class="{ primary: !panel }"
           :disabled="busy"
           @tap="saveBaby"
         >
@@ -253,7 +255,7 @@ async function subscribe() {
     <view v-if="adult && session.writable" class="card">
       <view class="subtitle">大人晚餐偏好</view
       ><AdultForm v-model="adult" :count-error="countError" /><button
-        class="primary"
+        class="strong"
         :disabled="busy"
         @tap="saveAdult"
       >
@@ -308,11 +310,10 @@ async function subscribe() {
         ><text>{{ review.weekStartDate }} 至 {{ review.weekEndDate }}</text
         ><button :disabled="busy || week >= monday()" @tap="moveWeek(1)">下一周</button></view
       >
-      <view v-if="!review.hasMeals" class="card"
-        >本周还没有排餐记录，排好菜单后这里会自动生成营养均衡与最爱榜单</view
-      >
+      <StateBlock v-if="!review.hasMeals" title="本周还没有排餐记录，排好菜单后这里会自动生成营养均衡与最爱榜单" />
       <view class="card">
-        <view class="subtitle">食材多样性：{{ review.ingredientDiversityCount ?? '—' }} 种</view>
+        <view class="eyebrow">宝宝本周吃了</view>
+        <view class="row"><text class="hero-num numeric">{{ review.ingredientDiversityCount ?? '—' }}</text><text>种食材</text></view>
         <view
           >较上周
           {{
@@ -324,12 +325,20 @@ async function subscribe() {
         <view class="row"
           ><text v-for="tag in review.ingredientTags" :key="tag" class="chip">{{ tag }}</text></view
         >
+      </view>
+      <view class="card">
+        <view class="subtitle">五大类分布</view>
+        <view class="nutrition-track">
+          <view v-for="stat in review.nutritionStats" :key="stat.group" :class="'nutrition-' + stat.group" :style="{ width: (stat.percentage ?? 0) + '%' }" />
+        </view>
         <view v-for="stat in review.nutritionStats" :key="stat.group" class="divider">
           <view class="row between"
             ><text>{{ stat.groupLabel }} · {{ stat.occurrences }} 次</text
             ><text>{{ stat.percentage === null ? '—' : stat.percentage.toFixed(1) + '%' }}</text></view
           >
-          <progress v-if="stat.percentage !== null" :percent="stat.percentage" activeColor="#2f9e66" />
+          <view v-if="stat.percentage !== null" class="nutrition-track">
+            <view :class="'nutrition-' + stat.group" :style="{ width: stat.percentage + '%' }" />
+          </view>
           <view v-if="stat.zeroWarning" class="warn">{{ stat.zeroWarning }}</view>
         </view>
       </view>
@@ -344,8 +353,8 @@ async function subscribe() {
         >
           <view class="subtitle">{{ column.title }}</view>
           <view v-if="!column.items.length">本周还没有标记「爱吃」的菜品，吃完记得随手点一下反馈哦</view>
-          <view v-for="item in column.items" :key="item.dishName" class="divider">
-            <image v-if="item.imageUrl" class="thumbnail" :src="item.imageUrl" mode="aspectFill" />
+          <view v-for="(item, rank) in column.items" :key="item.dishName" class="divider">
+            <view class="row"><text class="numeric">{{ rank + 1 }}</text><FoodImage :name="item.dishName" :src="item.imageUrl" variant="small" /></view>
             <view>{{ item.dishName }} · {{ item.lovedCount }} 次</view
             ><button
               v-if="session.writable && item.recipeId"
@@ -418,12 +427,14 @@ async function subscribe() {
   </TabPage>
 </template>
 <style scoped>
-.ranks {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12rpx;
-}
-.ranks .subtitle {
-  font-size: 28rpx;
-}
+.hero-num { font-size: var(--fs-hero); line-height: var(--lh-hero); }
+.ranks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); }
+.ranks .card { padding: var(--sp-3); }
+.ranks .subtitle { font-size: var(--fs-h3); }
+.nutrition-track { display: flex; height: var(--sp-2); overflow: hidden; border-radius: var(--r-pill); background: var(--c-bg-sunken); }
+.nutrition-RED_MEAT { background: var(--c-nutri-red); }
+.nutrition-WHITE_MEAT { background: var(--c-nutri-white); }
+.nutrition-FISH_SHRIMP { background: var(--c-nutri-sea); }
+.nutrition-EGG_DAIRY_BEAN { background: var(--c-nutri-egg); }
+.nutrition-VEG_FRUIT { background: var(--c-nutri-veg); }
 </style>

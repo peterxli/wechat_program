@@ -32,7 +32,6 @@ function toggleFlavor(key: Schemas['FlavorTag']) {
       ><text>包含主食</text
       ><switch
         :checked="adult.includeStaple"
-        color="#2f9e66"
         @change="adult.includeStaple = changedValue($event)"
     /></view>
     <template v-if="!compact">

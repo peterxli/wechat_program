@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import StateBlock from "../../components/StateBlock.vue";
+import LineIcon from "../../components/LineIcon.vue";
 import { computed, ref } from 'vue';
 import { api, type Schemas } from '../../api/client';
 import { addDays, dateKey, storage } from '../../domain';
@@ -45,8 +47,8 @@ async function load() {
   list.value = await cached(
     key,
     () => api('/groceries', 'GET', { query }),
-    () => {
-      session.offline = true;
+    (timestamp) => {
+      session.useCached(timestamp);
     },
   );
 }
@@ -107,8 +109,10 @@ function remove(id: number) {
 }
 </script>
 <template>
-  <TabPage current="groceries" @retry="reload">
-    <view class="title">买菜清单</view>
+  <TabPage current="groceries" :dock="picked.length > 0 && session.writable" @retry="reload">
+    <StateBlock v-if="!list && !session.offline" loading />
+    <view v-if="list" class="eyebrow numeric">{{ list.startDate }}<text v-if="list.endDate !== list.startDate"> 至 {{ list.endDate }}</text></view>
+    <view class="title">买菜</view>
     <Choice label="" :options="scopes" :model-value="scope" @update:model-value="change" />
     <view v-if="scope === 'CUSTOM'" class="card row">
       <picker
@@ -138,10 +142,10 @@ function remove(id: number) {
       >
     </view>
     <view v-if="list" class="row between banner"
-      ><text>{{ remaining }} 项仍要买</text
-      ><button @tap="copy(list.copyText, '已复制买菜清单，可直接粘贴发微信')">复制清单</button></view
+      ><text><text class="numeric">{{ remaining }}</text> 项仍要买</text
+      ><button class="strong" @tap="copy(list.copyText, '已复制买菜清单，可直接粘贴发微信')">复制清单</button></view
     >
-    <button v-if="session.writable" class="primary" @tap="manual = !manual">临时加一项</button>
+    <button v-if="session.writable" @tap="manual = !manual">临时加一项</button>
     <view v-if="manual && session.writable" class="card">
       <input v-model="name" maxlength="30" placeholder="食材名称" />
       <Choice
@@ -186,7 +190,7 @@ function remove(id: number) {
             ><view v-if="item.sources.length" class="muted">{{ item.sources.join('、') }}</view></view
           >
           <template v-if="session.writable"
-            ><button :disabled="busy" @tap="pick(item)">勾选</button
+            ><button :disabled="busy" @tap="pick(item)" aria-label="勾选食材"><LineIcon name="check" /> 勾选</button
             ><button v-if="item.manualItemId" :disabled="busy" @tap="remove(item.manualItemId)">
               删除
             </button></template
@@ -194,14 +198,13 @@ function remove(id: number) {
         </view>
       </view>
     </template>
-    <view v-if="picked.length && session.writable" class="card">
+
+    <view v-if="picked.length && session.writable" class="card purchase-selection">
       <view v-for="item in picked" :key="item.key" class="row between"
         ><text class="checked">{{ item.name }}</text
         ><button :disabled="busy" @tap="pick(item)">取消勾选</button></view
       >
-      <button class="primary" :disabled="busy" @tap="mark">
-        已买 {{ picked.length }} 项 · 同步更新库存为「有」
-      </button>
+
     </view>
     <view
       v-if="checked.length || list?.toBuyGroups.some((g) => g.items.some((x) => x.checked))"
@@ -237,5 +240,14 @@ function remove(id: number) {
         ><button v-if="session.writable" :disabled="busy" @tap="add(item)">仍要买</button></view
       >
     </view>
+    <view v-if="picked.length && session.writable" class="purchase-dock dock strong row between">
+      <text>已买 <text class="numeric">{{ picked.length }}</text> 项</text>
+      <button class="small" :disabled="busy" @tap="mark">同步更新库存为「有」</button>
+    </view>
   </TabPage>
 </template>
+<style scoped>
+.purchase-dock { color: var(--c-on-strong); }
+.purchase-dock button { background: var(--c-surface); color: var(--c-ink); }
+.purchase-selection { padding-bottom: var(--sp-4); }
+</style>

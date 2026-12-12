@@ -1,4 +1,4 @@
-export type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+export type Method = 'GET' | 'POST' | 'PUT' | 'DELETE'
 export type Reply = { statusCode: number; data: unknown }
 export interface TransportAdapter {
   readonly maxImageBytes: number

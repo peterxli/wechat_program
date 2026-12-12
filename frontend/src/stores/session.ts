@@ -17,6 +17,11 @@ export const useSession = defineStore('session', () => {
   const family = ref<Schemas['FamilyDetailDto']>()
   const inviteToken = ref('')
   const offline = ref(false)
+  const cacheTimestamp = ref<number>()
+  function useCached(timestamp?: number) {
+    offline.value = true
+    cacheTimestamp.value = timestamp
+  }
   const pending = ref(false)
   const ready = ref(false)
   const elder = computed(() => user.value?.elderReadonlyMode || user.value?.activeRole === 'READONLY')
@@ -31,20 +36,17 @@ export const useSession = defineStore('session', () => {
     inFlight = (async () => {
       try {
         offline.value = false
+        cacheTimestamp.value = undefined
         user.value = await cached(
           'session:user',
           () => api('/auth/me', 'GET'),
-          () => {
-            offline.value = true
-          },
+          useCached,
         )
         if (user.value.hasFamily)
           family.value = await cached(
             familyKey.value + 'detail',
             () => api('/families/current', 'GET'),
-            () => {
-              offline.value = true
-            },
+            useCached,
           )
         else family.value = undefined
         ready.value = true
@@ -71,6 +73,8 @@ export const useSession = defineStore('session', () => {
     elder,
     writable,
     offline,
+    cacheTimestamp,
+    useCached,
     pending,
     ready,
     familyKey,

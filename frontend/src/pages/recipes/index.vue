@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import FoodImage from "../../components/FoodImage.vue";
+import StateBlock from "../../components/StateBlock.vue";
 import { changedValue } from '../../events';
 import { computed, ref } from 'vue';
 import { onReachBottom, onPullDownRefresh } from '@dcloudio/uni-app';
 import { api, type Schemas } from '../../api/client';
-import { audience, diners, meals, styles, validateRecipe } from '../../domain';
+import { audience, diners, meals, styles, validateRecipe, recipePayload } from '../../domain';
 import { cacheWrite, cached, confirm, toast } from '../../services';
 import { openTab, useAction } from '../../page';
 import { useSession } from '../../stores/session';
@@ -86,9 +88,7 @@ async function load(reset = true) {
     const result = await cached(
       session.familyKey + 'recipes:' + JSON.stringify(query),
       () => api('/recipes', 'GET', { query }),
-      () => {
-        session.offline = true;
-      },
+      session.useCached,
     );
     if (id !== requestId) return;
     recipes.value = reset ? result.items : [...recipes.value, ...result.items];
@@ -130,48 +130,12 @@ function start(recipe?: Recipe) {
     : empty();
   panel.value = 'edit';
 }
-function toBody(value: Form): Form {
-  const {
-    name,
-    imageUrl,
-    imageSource,
-    targetAudience,
-    mealTypes,
-    makerStyles,
-    flavorTags,
-    minAgeMonths,
-    isFrozenSemi,
-    supportsHiddenVeg,
-    cookMinutes,
-    ingredients,
-    steps,
-    babyPrepNotes,
-    isDraft,
-  } = value;
-  return {
-    name: name.trim(),
-    imageUrl,
-    imageSource,
-    targetAudience,
-    mealTypes,
-    makerStyles,
-    flavorTags,
-    minAgeMonths,
-    isFrozenSemi,
-    supportsHiddenVeg,
-    cookMinutes,
-    ingredients: ingredients?.map((x) => ({ name: x.name.trim(), amount: x.amount?.trim() })),
-    steps: steps?.trim(),
-    babyPrepNotes: babyPrepNotes?.trim(),
-    isDraft,
-  };
-}
 function save() {
   void run(async () => {
     if (!session.writable) return;
     errors.value = true;
     if (Object.keys(validateRecipe(form.value)).length) return toast('请检查标红的字段');
-    const body = toBody(form.value);
+    const body = recipePayload(form.value);
     if (draftIndex.value >= 0) {
       drafts.value[draftIndex.value].form = body;
       panel.value = 'preview';
@@ -272,7 +236,7 @@ function batch() {
       return toast('请检查标红的字段');
     }
     const result = await api('/recipes/batch-import', 'POST', {
-      body: { conflictStrategy: strategy.value, items: selected.map((x) => toBody(x.form)) },
+      body: { conflictStrategy: strategy.value, items: selected.map((x) => recipePayload(x.form)) },
     });
     toast('已成功导入 ' + result.importedCount + ' 道菜品到「我家菜谱库」');
     history.value = '';
@@ -285,6 +249,7 @@ function batch() {
 </script>
 <template>
   <TabPage current="recipes" @retry="reload">
+    <StateBlock v-if="loading && !recipes.length" loading />
     <view class="title">菜谱库</view>
     <Choice
       label=""
@@ -296,7 +261,7 @@ function batch() {
       "
     />
     <view v-if="session.writable" class="row"
-      ><button class="primary" @tap="start()">新增自家菜谱</button
+      ><button :class="{ primary: !panel }" @tap="start()">新增自家菜谱</button
       ><button @tap="panel = 'history'">粘贴历史菜单</button></view
     >
     <view class="row"
@@ -346,7 +311,7 @@ function batch() {
     </view>
     <view v-for="recipe in recipes" :key="recipe.id" class="card">
       <view class="row" @tap="details(recipe)">
-        <image v-if="recipe.imageUrl" class="thumbnail" :src="recipe.imageUrl" mode="aspectFill" />
+        <FoodImage :name="recipe.name" :src="recipe.imageUrl" />
         <view class="grow"
           ><view class="dish-title">{{ recipe.name }}</view
           ><text>{{ audience[recipe.targetAudience] }} · {{ recipe.cookMinutes }} 分钟</text
@@ -393,12 +358,7 @@ function batch() {
           ><text class="dish-title">{{ draft.form.name }}</text
           ><switch :checked="draft.selected" @change="draft.selected = changedValue($event)"
         /></view>
-        <image
-          v-if="draft.form.imageUrl"
-          class="thumbnail"
-          :src="draft.form.imageUrl"
-          mode="aspectFill"
-        />
+        <FoodImage :src="draft.form.imageUrl" :name="draft.form.name" />
         <view v-if="draft.uncertainFields.length" class="chip warn"
           >待核对：{{ draft.uncertainFields.join('、') }}</view
         >

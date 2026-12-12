@@ -9,7 +9,7 @@
     "dev:h5": "uni -p h5",
     "type-check": "vue-tsc --noEmit",
     "test": "vitest run",
-    "types:api": "git show 598fa19ff131ec29ed2ed3fcb3a6f83df2f86b7e:contracts/openapi.yaml | openapi-typescript -o src/api/schema.ts"
+    "types:api": "git show a0b14dd9f35385f9eb38e0f4f4d99b10f8da08c3:contracts/openapi.yaml | openapi-typescript -o src/api/schema.ts"
   },
   "dependencies": {
     "@dcloudio/uni-app": "3.0.0-5030920261208003",
@@ -22,6 +22,7 @@
   "devDependencies": {
     "@dcloudio/types": "^3.4.0",
     "@dcloudio/vite-plugin-uni": "3.0.0-5030920261208003",
+    "@types/node": "^22.20.8",
     "miniprogram-api-typings": "^5.0.0",
     "openapi-typescript": "^7.10.0",
     "typescript": "~5.8.3",

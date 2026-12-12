@@ -117,7 +117,7 @@ describe('transport adapters', () => {
       options.success({ statusCode: 409, data: { code: 'CONFLICT_REFRESHED', data: { latestData } } }),
     )
     vi.stubGlobal('uni', { request })
-    const result = await new HttpsTransport('/api/v1', 'fixture-user').request('/inventory/5', 'PATCH', {
+    const result = await new HttpsTransport('/api/v1', 'fixture-user').request('/inventory/5', 'PUT', {
       expectedVersion: 7,
     })
     expect(() => unwrap(result)).toThrow(ApiError)
@@ -128,7 +128,7 @@ describe('transport adapters', () => {
     }
     expect(request).toHaveBeenCalledOnce()
     expect(request).toHaveBeenCalledWith(
-      expect.objectContaining({ method: 'PATCH', header: { 'X-Dev-OpenId': 'fixture-user' } }),
+      expect.objectContaining({ method: 'PUT', header: { 'X-Dev-OpenId': 'fixture-user' } }),
     )
   })
   it('encodes path and query data', () => {

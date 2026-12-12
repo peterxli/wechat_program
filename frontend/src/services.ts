@@ -27,11 +27,12 @@ export function cacheRead<T>(key: string): T | undefined {
 export function cacheWrite(key: string, value: unknown) {
   try {
     uni.setStorageSync(key, value)
+    uni.setStorageSync(key + ':cached-at', Date.now())
   } catch {
     /* Storage quotas must not block online reads. */
   }
 }
-export async function cached<T>(key: string, fetch: () => Promise<T>, offline?: () => void): Promise<T> {
+export async function cached<T>(key: string, fetch: () => Promise<T>, offline?: (timestamp?: number) => void): Promise<T> {
   try {
     const data = await fetch()
     cacheWrite(key, data)
@@ -40,7 +41,7 @@ export async function cached<T>(key: string, fetch: () => Promise<T>, offline?: 
     if (!(error instanceof OfflineError)) throw error
     const data = cacheRead<T>(key)
     if (data === undefined) throw error
-    offline?.()
+    offline?.(cacheRead<number>(key + ':cached-at'))
     return data
   }
 }
@@ -49,7 +50,7 @@ export function present(error: unknown) {
     toast(error.fieldErrors.map((item) => item.message).join('；'))
     return
   }
-  toast(error instanceof Error ? error.message : '操作失败，请稍后重试')
+  toast(error instanceof Error ? error.message : '这次未能完成，内容已保留，请重试')
 }
 export async function renew(templates: Schemas['CurrentUserDto']['reminderTemplates']) {
   const types = ['DAILY_SYNC', 'WEEKLY_PLAN'] as const

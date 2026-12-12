@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StateBlock from "../../components/StateBlock.vue";
 import { changedValue } from '../../events';
 import { computed, ref } from 'vue';
 import { api, type Schemas } from '../../api/client';
@@ -72,7 +73,7 @@ function mutate(item: Item, next: Schemas['InventoryStatus']) {
   if (busy.value || !session.writable || item.status === next) return;
   session.subscribe();
   void run(async () => {
-    await api('/inventory/{id}', 'PATCH', {
+    await api('/inventory/{id}', 'PUT', {
       params: { id: item.id },
       body: { expectedVersion: item.version, status: next },
     });
@@ -171,11 +172,10 @@ function accept() {
 </script>
 <template>
   <TabPage current="inventory" admin @retry="reload">
-    <view class="title">家庭库存</view>
-    <view v-if="session.writable" class="row"
-      ><button class="primary" @tap="panel = 'batch'">手动快速录入</button
-      ><button @tap="panel = 'privacy'">山姆识图入库</button
-      ><button
+    <view class="eyebrow">家庭库存 · <text class="numeric">{{ items.length }}</text> 样</view>
+    <view class="title">库存</view>
+    <view v-if="session.writable" class="stock-tools">
+      <view class="quick-stock"><button class="card"
         @tap="
           counting = !counting;
           status = '';
@@ -184,8 +184,9 @@ function accept() {
         "
       >
         {{ counting ? '结束盘点' : '晚间快速盘点' }}</button
-      ><button @tap="panel = 'fridge'">清冰箱</button></view
-    >
+      ><button class="card" @tap="panel = 'fridge'">清冰箱推荐</button></view>
+      <view class="row"><button :class="{ primary: !panel }" @tap="panel = 'privacy'">山姆识图入库</button><button @tap="panel = 'batch'">手动录入</button></view>
+    </view>
     <input v-model="keyword" placeholder="搜索食材或备注" />
     <Choice
       label="分类"
@@ -199,10 +200,8 @@ function accept() {
       :model-value="status || 'ALL'"
       @update:model-value="status = $event === 'ALL' ? '' : $event"
     />
-    <view v-if="!items.length" class="card"
-      ><view class="subtitle">家里库存还是空的</view
-      ><view v-if="session.writable">上传一张山姆订单截图，或手动记下冰箱里的肉菜和半成品吧</view></view
-    >
+    <StateBlock v-if="!items.length" title="家里库存还是空的" icon="inventory"
+      :description="session.writable ? '上传一张山姆订单截图，或手动记下冰箱里的肉菜和半成品吧' : undefined" />
     <view v-else-if="!visible.length" class="card">没有符合筛选条件的食材</view>
     <button v-if="visible.some((x) => x.status === 'OUT')" @tap="out = !out">
       用完了（{{ visible.filter((x) => x.status === 'OUT').length }}）{{ out ? '收起' : '展开' }}
@@ -214,7 +213,7 @@ function accept() {
     >
       <view class="row between"
         ><text class="dish-title">{{ item.displayName }}</text
-        ><text class="chip" :class="{ warn: item.status === 'LOW' }">{{
+        ><text class="chip" :class="{ warn: item.status === 'LOW', ok: item.status === 'PLENTY', gone: item.status === 'OUT' }">{{
           stock[item.status]
         }}</text></view
       >
@@ -223,7 +222,8 @@ function accept() {
         ><button
           v-for="(label, key) in stock"
           :key="key"
-          :class="{ selected: key === item.status }"
+          class="small"
+          :class="['stock-' + key, { selected: key === item.status }]"
           :disabled="busy"
           @tap="mutate(item, key)"
         >
@@ -290,3 +290,8 @@ function accept() {
     />
   </TabPage>
 </template>
+<style scoped>
+.quick-stock { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
+.quick-stock button { margin: 0 0 var(--sp-3); min-height: var(--sp-14); font-family: var(--font-display); }
+.stock-tools { margin-bottom: var(--sp-3); }
+</style>

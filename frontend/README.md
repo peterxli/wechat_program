@@ -1,6 +1,6 @@
 # 宝宝每日食谱前端
 
-T4-FE 的 uni-app CLI 工程使用 Vue 3、TypeScript、Pinia 和 Vite。目标微信 AppID 为 `wx7b5802c75d69d5df`。REST DTO 由总控锁定的 OpenAPI v1.0.1（`598fa19ff131ec29ed2ed3fcb3a6f83df2f86b7e`）生成。运行 `npm run types:api` 时，Git 对象库需包含该提交。分支交付以 `191be9a992f14d6d086e0a5459442c014ef207be` 为差异基线。
+T4-FE 的 uni-app CLI 工程使用 Vue 3、TypeScript、Pinia 和 Vite。目标微信 AppID 为 `wx7b5802c75d69d5df`。REST DTO 由总控锁定的 OpenAPI v1.0.2（`a0b14dd9f35385f9eb38e0f4f4d99b10f8da08c3`）生成。运行 `npm run types:api` 时，Git 对象库需包含该提交。分支交付以 `a0b14dd9f35385f9eb38e0f4f4d99b10f8da08c3` 为差异基线，库存三态及备注更新使用 `PUT /inventory/{id}` 与 `expectedVersion`。
 
 ## 本地运行与验收
 
@@ -26,9 +26,11 @@ node scripts/check-artifacts.mjs
 | `VITE_API_BASE_URL` | HTTPS API 根路径，含 `/api/v1`，H5 同源时可省略 |
 | `VITE_DEV_OPEN_ID` | 可选，仅开发模式下随 HTTPS 请求发送，需后端开发鉴权配合 |
 
-HTTPS 适配器在 401 时合并并发微信登录，只重试一次。409 读取服务返回的最新版本并刷新页面，不重放写操作。云托管图片使用 v1.0.1 的 Base64 JSON 接口，发送前按云网关包体限制压缩并校验大小。HTTPS 仍走 multipart。云网关对整包大小的限制会影响可上传图像质量，阶段二需用真实订单截图验证裁剪、压缩及 OCR。 [云托管调用服务常见问题](https://www.xbcit.com/docs/59o895ck5hj0.html)
+HTTPS 适配器在 401 时合并并发微信登录，只重试一次。409 读取服务返回的最新版本并刷新页面，不重放写操作。云托管图片使用 `/assets/upload-base64`，照片长边不超过 1200px，上传前按云网关包体限制压缩并校验大小。HTTPS 仍走 multipart。云网关对整包大小的限制会影响可上传图像质量，阶段二需用真实订单截图验证裁剪、压缩及 OCR。 [云托管调用服务常见问题](https://www.xbcit.com/docs/59o895ck5hj0.html)
 
 ## 页面、共享组件与 API
+
+一期使用 A「白瓷暖陶」和宋体标题。`styles/tokens.uni.css` 保持与定稿原件一致，布局扩展位于 `styles/layout.tokens.css`。`useTheme` 管理根级 `tk-root` 和角色切换下的 `mode-elder`。`FoodImage` 统一占位、调色和比例，管理员可在详情换成自家照片。长辈直接在菜名下阅读做法。
 
 | 路由 | 交互与 API |
 | --- | --- |
@@ -46,6 +48,6 @@ HTTPS 适配器在 401 时合并并发微信登录，只重试一次。409 读�
 
 Vitest 使用平台和契约 fixture 验证双模式选择、云上传协议和限制、并发登录及二次 401、409 不重写、开发身份隔离、长辈导航与写入权限裁剪、标签互斥、A.4 校验、全天原子采纳、离线缓存和转发、模板缺省等。微信构建检查 AppID、五 Tab、原生自定义 Tab 壳、隐私和按需加载配置。扫描前端源码及双端产物中的禁止凭据字段和常见凭据格式，整个流程无需访问本地真实凭据文件。
 
-Orca 浏览器使用本地只读 HTTP fixture 对生产 H5 产物做了实际交互冒烟，覆盖管理员五 Tab、买菜勾选及同步确认条、长辈三 Tab 和午餐转发预览。fixture 不执行库存写入。
+Orca 浏览器以 375×812 对照八屏定稿，使用本地 HTTP fixture 截图检查菜单及晚餐卡、大白话改前改后、买菜勾选底栏、库存三态、详情来源胶囊、周回顾、长辈内联做法和空态。库存 PUT 仅写入 fixture 内存。另用模拟断网与服务拒绝检查缓存时间、重试入口、失败 toast 和勾选保留。Vitest 静态扫描业务样式中的裸色值和裸字号，覆盖 CSS 和内联表达式。
 
-阶段二安排隔离的真实后端与 MySQL 8、PRD 附录 C 端到端项目、微信开发者工具和真机。真机需验证云托管上传和资源展示、隐私授权、微信订阅、邀请与复制，以及两种适配器的库存 PATCH。DCloud 的 `uni.request` 平台方法表未列微信 PATCH，当前库存路由按契约发送 PATCH，若实测平台拒绝需由总控统一修订客户端可用的写入协议。 [DCloud uni.request 文档](https://uniapp.dcloud.net.cn/api/request/request)
+阶段二安排隔离的真实后端与 MySQL 8、PRD 附录 C 端到端项目、微信开发者工具和真机。真机需验证云托管上传和资源展示、隐私授权、微信订阅、邀请与复制，以及两种适配器的库存 PUT。

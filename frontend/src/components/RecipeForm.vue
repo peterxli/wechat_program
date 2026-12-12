@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FoodImage from "./FoodImage.vue";
 import { changedValue } from '../events';
 import { computed } from 'vue';
 import { audience, flavors, meals, styles, sameName, validateRecipe } from '../domain';
@@ -23,7 +24,7 @@ function addIngredient() {
       >菜名 *<input v-model="recipe.name" maxlength="30" :class="{ danger: errors.name }" /></label
     ><view v-if="errors.name" class="danger">{{ errors.name }}</view>
     <label id="recipe-imageUrl">成品配图 *</label
-    ><image v-if="recipe.imageUrl" class="thumbnail" :src="recipe.imageUrl" mode="aspectFill" />
+    ><FoodImage v-if="recipe.imageUrl" :name="recipe.name" :src="recipe.imageUrl" />
     <view class="row"
       ><button :disabled="busy" @tap="$emit('image')">拍照 / 选图</button
       ><button :disabled="busy" @tap="$emit('match')">匹配参考成品图</button></view

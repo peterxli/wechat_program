@@ -152,3 +152,40 @@ export function adoption(
   if (mealSlots.length !== 1) throw new Error('清冰箱方案缺少餐次，请重新生成')
   return { planDate, ...mealSlots[0] }
 }
+
+export function recipePayload(value: Schemas['RecipeUpsertRequest']): Schemas['RecipeUpsertRequest'] {
+  const {
+    name,
+    imageUrl,
+    imageSource,
+    targetAudience,
+    mealTypes,
+    makerStyles,
+    flavorTags,
+    minAgeMonths,
+    isFrozenSemi,
+    supportsHiddenVeg,
+    cookMinutes,
+    ingredients,
+    steps,
+    babyPrepNotes,
+    isDraft,
+  } = value;
+  return {
+    name: name.trim(),
+    imageUrl,
+    imageSource,
+    targetAudience,
+    mealTypes,
+    makerStyles,
+    flavorTags,
+    minAgeMonths,
+    isFrozenSemi,
+    supportsHiddenVeg,
+    cookMinutes,
+    ingredients: ingredients?.map((x) => ({ name: x.name.trim(), amount: x.amount?.trim() })),
+    steps: steps?.trim(),
+    babyPrepNotes: babyPrepNotes?.trim(),
+    isDraft,
+  };
+}

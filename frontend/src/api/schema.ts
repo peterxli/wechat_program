@@ -1298,7 +1298,33 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
+        /** 极简三档状态一键切换或备注更新（乐观锁；微信小程序 wx.request/callContainer 官方方法白名单推荐方法） */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["InventoryPatchRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiResponseEnvelope"] & {
+                            data?: components["schemas"]["InventoryItemDto"];
+                        };
+                    };
+                };
+            };
+        };
         post?: never;
         /** 删除误录库存食材 */
         delete: {
@@ -1323,7 +1349,7 @@ export interface paths {
         };
         options?: never;
         head?: never;
-        /** 极简三档状态一键切换或备注更新（乐观锁） */
+        /** 极简三档状态一键切换或备注更新（乐观锁；与 PUT 等价，保留向后兼容） */
         patch: {
             parameters: {
                 query?: never;

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import FoodImage from "../../components/FoodImage.vue";
+import StateBlock from "../../components/StateBlock.vue";
+import LineIcon from "../../components/LineIcon.vue";
 import { changedValue } from '../../events';
 import { computed, ref } from 'vue';
 import { api, type Schemas } from '../../api/client';
@@ -67,9 +70,7 @@ async function getRange(startDate: string, endDate: string) {
   return cached(
     session.familyKey + 'menu:' + startDate + ':' + endDate,
     () => api('/menus/range', 'GET', { query: { startDate, endDate } }),
-    () => {
-      session.offline = true;
-    },
+    session.useCached,
   );
 }
 async function load() {
@@ -84,7 +85,7 @@ async function load() {
     );
     if (!stored) throw error;
     range.value = stored;
-    session.offline = true;
+    session.useCached(cacheRead<number>(session.familyKey + 'menu:day:' + selected.value + ':cached-at'));
   }
   if (!session.offline && range.value) {
     for (const item of range.value.days) {
@@ -99,6 +100,20 @@ async function load() {
   }
 }
 const reload = openTab(load);
+const compactMeals = { BREAKFAST: '早', AM_SNACK: '加', LUNCH: '午', PM_SNACK: '加', DINNER: '晚' };
+function weekMeal(date: string, kind: Schemas['MealType']) {
+  return range.value?.days.find(day => day.planDate === date)?.meals.find(meal => meal.mealType === kind);
+}
+function weekMark(date: string, kind: Schemas['MealType']) {
+  const meal = weekMeal(date, kind);
+  if (!meal) return 'week-empty';
+  const dishes = [...meal.babyDishes, ...meal.adultDishes];
+  if (dishes.some(dish => dish.conflictReasons.length)) return 'week-conflict';
+  const names = new Set(dishes.filter(dish => !dish.isFrozenSemi).map(dish => dish.name));
+  const nearby = [-2, -1, 1, 2].map(offset => weekMeal(addDays(date, offset), kind));
+  if (nearby.some(other => other?.babyDishes.concat(other.adultDishes).some(dish => names.has(dish.name)))) return 'week-duplicate';
+  return '';
+}
 function go(date: string) {
   selected.value = date;
   const start = monday(date);
@@ -314,13 +329,14 @@ function saveFeedback() {
 }
 </script>
 <template>
-  <TabPage current="menu" @retry="reload">
+  <TabPage current="menu" :dock="session.writable" @retry="reload">
+    <view class="eyebrow">{{ weekdays[dateAt(selected).getDay()] }} · {{ selected.slice(5) }} · {{ session.family?.name }}</view>
     <view class="row between"
-      ><view class="title">{{ session.family?.name || '家庭菜单' }}</view
+      ><view class="title">{{ session.elder ? '今日做法' : '今日菜单' }}</view
       ><text class="chip">宝宝 {{ range?.babyAgeLabel || session.family?.baby.ageLabel }}</text></view
     >
     <view v-if="session.writable" class="row">
-      <button class="primary" @tap="openGeneration">一键排餐</button
+      <button :class="{ primary: !panel }" @tap="openGeneration">一键排餐</button
       ><button @tap="panel = 'fridge'">清冰箱</button>
     </view>
     <view v-if="tomorrowBanner" class="banner"
@@ -353,16 +369,16 @@ function saveFeedback() {
         <button
           v-for="date in dates"
           :key="date"
-          :class="{ selected: selected === date }"
+          :class="{ strong: selected === date }"
           @tap="go(date)"
         >
           <text>{{ weekdays[dateAt(date).getDay()].slice(1) }}</text
-          ><text>{{ date.slice(-2) }}</text>
+          ><text class="numeric">{{ date.slice(-2) }}</text>
           <text
             class="dot"
             :class="{ red: range?.days.find((x) => x.planDate === date)?.hasConflict }"
             v-if="range?.days.find((x) => x.planDate === date)?.hasPlan"
-            >●</text
+            ></text
           >
         </button>
       </view>
@@ -378,13 +394,14 @@ function saveFeedback() {
             go(date);
             view = 'DAY';
           "
-          >{{ date.slice(5) }}</view
+          >{{ weekdays[dateAt(date).getDay()].slice(1) }}</view
         >
         <template v-for="kind in mealTypes" :key="kind">
-          <view>{{ meals[kind] }}</view>
+          <view :aria-label="meals[kind]">{{ compactMeals[kind] }}</view>
           <view
             v-for="date in dates"
             :key="date"
+            :class="weekMark(date, kind)"
             @tap="
               go(date);
               view = 'DAY';
@@ -399,38 +416,44 @@ function saveFeedback() {
           >
         </template>
       </view>
+      <view class="row"><text class="chip warn">3 天内重样</text><text class="chip danger">红线冲突</text><text class="chip plain">未排餐</text></view>
     </scroll-view>
     <template v-else>
       <view v-if="dayMeals.length" class="row"><button @tap="openShare()">复制全天菜单</button></view>
-      <view v-else class="card"
-        ><view class="subtitle">这一天还没有安排菜单</view
-        ><view v-if="session.writable">点右上角「一键排餐」排好一周，或试试「清冰箱」</view></view
-      >
-      <view v-for="kind in mealTypes" :key="kind" class="card">
+      <StateBlock v-else-if="!range" loading />
+      <StateBlock v-else title="这一天还没有安排菜单" icon="menu"
+        :description="session.writable ? '点右上角「一键排餐」排好一周，或试试「清冰箱」' : undefined" />
+      <view v-for="kind in mealTypes" :key="kind" class="meal-layout">
+        <view class="meal-time">{{ meals[kind] }}</view>
+        <view class="card meal-card">
         <view class="row between"
           ><text class="subtitle">{{ meals[kind] }}</text
-          ><text class="chip">{{
+          ><text class="chip plain">{{
             dayMeals.find((m) => m.mealType === kind)?.makerLabel || makers[kind]
           }}</text></view
         >
         <template v-for="meal in dayMeals.filter((m) => m.mealType === kind)" :key="meal.id">
-          <view v-if="meal.sharedIngredients.length" class="chip"
+          <FoodImage v-if="kind === 'DINNER' && !session.elder" :src="[...meal.babyDishes, ...meal.adultDishes].find(item => item.imageUrl)?.imageUrl" :name="meal.babyDishes[0]?.name || '晚餐'" variant="dinner">
+            <view v-if="meal.sharedIngredients.length" class="dinner-caption"><text class="chip reuse">一锅出 · 共用 {{ meal.sharedIngredients.join(' · ') }}</text></view>
+          </FoodImage>
+          <view v-else-if="meal.sharedIngredients.length" class="chip reuse"
             >一锅出 / 共用食材：{{ meal.sharedIngredients.join('、') }}</view
           >
           <template v-for="target in kind === 'DINNER' ? ['BABY', 'ADULT'] : ['BABY']" :key="target">
             <view v-if="kind === 'DINNER'" class="subtitle dinner">{{
               target === 'BABY'
                 ? '宝宝饭'
-                : '大人饭 · ' + (meal.adultIncludeStaple ? '含主食' : '不用做主食')
+                : '大人饭'
             }}</view>
+            <view v-if="kind === 'DINNER' && target === 'ADULT'" :class="session.elder && !meal.adultIncludeStaple ? 'strong banner' : 'chip warn'">{{ meal.adultIncludeStaple ? '含主食' : '大人不用做主食' }}</view>
             <view
               v-for="dish in target === 'BABY' ? meal.babyDishes : meal.adultDishes"
               :key="dish.id"
               class="dish"
               :class="{ danger: dish.conflictReasons.length }"
             >
-              <view class="row" @tap="detail(dish)">
-                <image v-if="dish.imageUrl" class="thumbnail" :src="dish.imageUrl" mode="aspectFill" />
+              <view class="row" @tap="!session.elder && detail(dish)">
+                <FoodImage v-if="!session.elder" :src="dish.imageUrl" :name="dish.name" :variant="kind === 'DINNER' ? 'small' : 'thumb'" />
                 <view class="grow"
                   ><view class="dish-title">{{ dish.name }}</view
                   ><view>{{
@@ -440,10 +463,11 @@ function saveFeedback() {
                       .join('、')
                   }}</view></view
                 >
-                <text class="chip">做法 ›</text>
+                <text v-if="!session.elder" class="chip plain">做法 ›</text>
               </view>
+              <view v-if="session.elder" class="how pre">{{ [dish.steps, dish.babyPrepNotes].filter(Boolean).join('\n') || '暂无做法' }}</view>
               <view class="row"
-                ><text v-if="dish.isFrozenSemi" class="chip">冷冻半成品</text
+                ><text v-if="dish.isFrozenSemi" class="chip info">冷冻半成品</text
                 ><text v-for="tag in dish.inventoryTags" :key="tag" class="chip">{{ tag }}</text
                 ><text v-if="dish.hiddenMatchedIngredients.length" class="chip"
                   >已藏入：{{ dish.hiddenMatchedIngredients.join('、') }}</text
@@ -453,9 +477,10 @@ function saveFeedback() {
               <button v-if="session.writable" :disabled="busy" @tap="swap(meal, dish)">换一换</button>
             </view>
           </template>
-          <view v-if="meal.aiDisclaimer" class="muted">{{ meal.aiDisclaimer }}</view>
+          <view v-if="meal.planSource === 'RULE_FALLBACK'" class="banner info">智能排餐暂时不可用，已按家里的规则排好，可以照常使用</view>
+          <view v-else-if="meal.aiDisclaimer" class="muted">{{ meal.aiDisclaimer }}</view>
           <view class="row">
-            <button @tap="openShare(meal)">
+            <button class="strong" @tap="openShare(meal)"><LineIcon name="copy" />
               {{ kind === 'LUNCH' ? '复制发奶奶' : kind === 'DINNER' ? '复制发阿姨' : '复制菜单' }}
             </button>
             <template v-if="session.writable"
@@ -465,9 +490,10 @@ function saveFeedback() {
           </view>
         </template>
         <view v-if="!dayMeals.some((m) => m.mealType === kind)" class="muted">待排餐</view>
+        </view>
       </view>
     </template>
-    <view v-if="session.writable" class="adjust row">
+    <view v-if="session.writable" class="adjust dock row">
       <input
         v-model="instruction"
         maxlength="200"
@@ -479,9 +505,9 @@ function saveFeedback() {
         aria-label="语音录入"
         @tap="toast('语音录入将在V1.1开放，当前可直接打字或使用手机输入法语音转文字')"
       >
-        语音
+        <LineIcon name="mic" />
       </button>
-      <button class="primary" :disabled="busy" @tap="adjust">预览</button>
+      <button class="strong" :disabled="busy" @tap="adjust">预览</button>
     </view>
     <FridgeClear
       v-if="panel === 'fridge' && session.writable"
@@ -557,12 +583,13 @@ function saveFeedback() {
         ><button :disabled="busy" @tap="choose(item.recipe.id)">替换</button></view
       >
     </Sheet>
-    <Sheet v-if="panel === 'adjust' && preview" title="调整预览" @close="close">
-      <view>{{ preview.parsedIntentSummary }}</view>
+    <Sheet v-if="panel === 'adjust' && preview" title="这样改，可以吗？" @close="close">
+      <view class="eyebrow">你说的</view>
+      <view>「{{ instruction }}」</view>
+      <view class="muted">{{ preview.parsedIntentSummary }}</view>
       <view v-for="diff in preview.diffs" :key="diff.planDate + diff.mealType" class="card">
-        <view>{{ diff.planDate }} {{ meals[diff.mealType] }}</view
-        ><view>改前：{{ diff.beforeSummary }}</view
-        ><view>改后：{{ diff.afterSummary }}</view>
+        <view class="eyebrow">{{ diff.planDate }} · {{ meals[diff.mealType] }}</view>
+        <view class="compare divider"><view class="checked muted">{{ diff.beforeSummary }}</view><LineIcon name="arrow" /><view>{{ diff.afterSummary }}</view></view>
         <view>共用食材：{{ diff.afterMeal.sharedIngredients.join('、') || '无' }}</view>
         <view
           >新增待购：{{ diff.addedGroceries.join('、') || '无' }}；移除待购：{{
@@ -581,7 +608,7 @@ function saveFeedback() {
         </button></view
       >
       <textarea v-model="share" :maxlength="-1" class="share" />
-      <button class="primary" :disabled="!share.trim()" @tap="copyShare">一键复制</button>
+      <button class="strong" :disabled="!share.trim()" @tap="copyShare">一键复制</button>
     </Sheet>
     <Sheet v-if="panel === 'feedback'" title="记反馈" @close="close">
       <template v-for="target in ['BABY', 'ADULT']" :key="target">
@@ -615,58 +642,27 @@ function saveFeedback() {
   </TabPage>
 </template>
 <style scoped>
-.calendar {
-  margin-top: 20rpx;
-}
-.days {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 6rpx;
-  margin-top: 12rpx;
-}
-.days button {
-  flex-direction: column;
-  position: relative;
-  padding: 4rpx 0 16rpx;
-  min-width: 0;
-}
-.dot {
-  position: absolute;
-  bottom: 2rpx;
-  color: #187043;
-  font-size: 15rpx;
-}
-.dot.red {
-  color: #e03131;
-}
-.weekgrid {
-  min-width: 1000rpx;
-  display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  gap: 2rpx;
-  background: #e6e3d7;
-}
-.weekgrid view {
-  background: #fffdf8;
-  padding: 10rpx;
-  font-size: 26rpx;
-}
-.dish {
-  border-top: 1px solid #e8e3d8;
-  padding: 18rpx 0;
-}
-.dinner {
-  margin: 12rpx 0;
-}
-.adjust {
-  position: sticky;
-  bottom: calc(110rpx + env(safe-area-inset-bottom));
-  background: #fffdf8;
-  padding: 8rpx 12rpx;
-  border-radius: 20rpx;
-  z-index: 10;
-}
-.share {
-  height: 45vh;
-}
+.calendar { padding: var(--sp-2); }
+.days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--sp-1); margin-top: var(--sp-2); }
+.days button { flex-direction: column; padding: var(--sp-1) 0; position: relative; min-width: 0; border: none; border-radius: var(--r-sm); }
+.dot { width: var(--calendar-dot); height: var(--calendar-dot); background: var(--c-ok); border-radius: var(--r-pill); }
+.strong .dot { background: var(--c-on-strong); }
+.dot.red { background: var(--c-danger); }
+.weekgrid { display: grid; grid-template-columns: var(--sp-6) repeat(7, minmax(0, 1fr)); gap: var(--sp-1); }
+.weekgrid view { background: var(--c-surface); padding: var(--sp-1); font-size: max(var(--fs-caption), var(--reading-min)); overflow-wrap: anywhere; }
+.weekgrid .week-empty { background: transparent; border: var(--bd-hair); border-style: dashed; }
+.weekgrid .week-conflict { background: var(--c-danger-soft); color: var(--c-danger); }
+.weekgrid .week-duplicate { background: var(--c-warn-soft); color: var(--c-warn); }
+.meal-layout { display: grid; grid-template-columns: var(--sp-10) minmax(0, 1fr); gap: var(--sp-2); align-items: start; }
+.meal-time { padding-top: var(--sp-5); color: var(--c-ink-2); font-family: var(--font-display); font-size: var(--fs-caption); }
+.meal-card { padding: var(--sp-3); }
+.mode-elder .meal-layout { display: block; }
+.mode-elder .meal-time { display: none; }
+.dish { border-top: var(--bd-hair); padding: var(--sp-3) 0; }
+.dinner { margin: var(--sp-3) 0 var(--sp-1); }
+.dinner-caption { position: absolute; inset: 0; display: flex; align-items: flex-end; padding: var(--sp-2); background: var(--img-overlay); }
+.adjust { background: var(--c-surface-raised); flex-wrap: nowrap; }
+.adjust input { margin: 0; }
+.share { height: 45vh; }
+.compare { display: grid; grid-template-columns: 1fr auto 1fr; gap: var(--sp-2); align-items: center; }
 </style>

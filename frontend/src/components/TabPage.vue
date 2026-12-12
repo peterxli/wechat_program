@@ -1,18 +1,24 @@
 <script setup lang="ts">
-import TabNav from './TabNav.vue';
-import { useSession } from '../stores/session';
-defineProps<{ current: string; admin?: boolean }>();
-defineEmits<{ retry: [] }>();
-const session = useSession();
+import TabNav from './TabNav.vue'
+import OfflineBar from './OfflineBar.vue'
+import StateBlock from './StateBlock.vue'
+import { useSession } from '../stores/session'
+import { useTheme } from '../useTheme'
+defineProps<{ current: string; admin?: boolean; dock?: boolean }>()
+defineEmits<{ retry: [] }>()
+const session = useSession()
+const { themeClass, elder } = useTheme()
 </script>
 <template>
-  <view class="page" :class="{ elder: session.elder }">
-    <view v-if="session.offline" class="banner warn">当前离线，正在显示已缓存的内容</view>
-    <template v-if="session.ready && session.user?.hasFamily && (!admin || !session.elder)">
+  <view class="page" :class="[themeClass, { 'has-dock': dock }]">
+    <OfflineBar @retry="$emit('retry')" />
+    <template v-if="session.ready && session.user?.hasFamily && (!admin || !elder)">
       <slot />
       <TabNav :current="current" />
     </template>
-    <view v-else-if="session.pending" class="card">正在加载家庭信息…</view>
-    <button v-else-if="!session.ready" @tap="$emit('retry')">重试</button>
+    <StateBlock v-else-if="session.pending" loading />
+    <StateBlock v-else-if="!session.ready" title="家庭信息暂未加载">
+      <button class="primary" @tap="$emit('retry')">重试</button>
+    </StateBlock>
   </view>
 </template>

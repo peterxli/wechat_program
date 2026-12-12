@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useTheme } from "../../useTheme";
+const { themeClass } = useTheme();
 import { ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import { api, type Schemas } from '../../api/client';
@@ -80,7 +82,7 @@ function submit() {
 }
 </script>
 <template>
-  <view class="page">
+  <view class="page" :class="themeClass">
     <view class="title">一起安排宝宝的饭</view>
     <view class="row"
       ><button :class="{ selected: !joining }" @tap="joining = false">创建家庭</button
