@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: 宝宝每日食谱微信小程序 REST API 契约（V1.0 正式定稿）
-  version: 1.0.2
+  version: 1.0.3
   description: |
     交付单 DO-2026-0004 唯一权威字段级 REST API 契约（100% 对齐 PRD V1.0 与 D1–D7 最终拍板）。
     所有响应统一使用 ApiResponseEnvelope 封装（camelCase），多租户强隔离于当前活跃 familyId。
@@ -275,7 +275,10 @@ components:
         targetRole: { $ref: '#/components/schemas/FamilyRole' }
         relationLabel: { type: string }
         expiresAt: { type: string, format: date-time }
-        sharePath: { type: string }
+        sharePath:
+          type: string
+          description: "固定权威路径格式：/pages/onboarding/index?inviteToken={token}"
+          example: "/pages/onboarding/index?inviteToken=abc123"
 
     FamilyJoinRequest:
       type: object
