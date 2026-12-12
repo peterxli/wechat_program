@@ -1,0 +1,79 @@
+{
+  "pages": [
+    {
+      "path": "pages/menu/index",
+      "style": {
+        "navigationBarTitleText": "菜单"
+      }
+    },
+    {
+      "path": "pages/groceries/index",
+      "style": {
+        "navigationBarTitleText": "买菜"
+      }
+    },
+    {
+      "path": "pages/inventory/index",
+      "style": {
+        "navigationBarTitleText": "库存"
+      }
+    },
+    {
+      "path": "pages/recipes/index",
+      "style": {
+        "navigationBarTitleText": "菜谱库"
+      }
+    },
+    {
+      "path": "pages/family/index",
+      "style": {
+        "navigationBarTitleText": "我的与家庭"
+      }
+    },
+    {
+      "path": "pages/onboarding/index",
+      "style": {
+        "navigationBarTitleText": "建立家庭"
+      }
+    },
+    {
+      "path": "pages/detail/index",
+      "style": {
+        "navigationBarTitleText": "做法详情"
+      }
+    }
+  ],
+  "globalStyle": {
+    "navigationBarBackgroundColor": "#F5F0E8",
+    "backgroundColor": "#F5F0E8",
+    "navigationBarTextStyle": "black"
+  },
+  "tabBar": {
+    "custom": true,
+    "color": "#6B6159",
+    "selectedColor": "#2A2420",
+    "backgroundColor": "#FFFDF9",
+    "list": [
+      {
+        "pagePath": "pages/menu/index",
+        "text": "菜单"
+      },
+      {
+        "pagePath": "pages/groceries/index",
+        "text": "买菜"
+      },
+      {
+        "pagePath": "pages/inventory/index",
+        "text": "库存"
+      },
+      {
+        "pagePath": "pages/recipes/index",
+        "text": "菜谱库"
+      },
+      {
+        "pagePath": "pages/family/index",
+        "text": "我的与家庭"
+      }
+    ]
+  }
+}

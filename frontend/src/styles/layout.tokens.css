@@ -1,0 +1,31 @@
+/* Product layout tokens that extend the unchanged design export. */
+page, .tk-root {
+  --layout-max: 480px;
+  --tab-space: 142rpx;
+  --action-reserve: 270rpx;
+  --textarea-height: 192rpx;
+  --img-thumb-small: 88rpx;
+  --img-ratio-dinner: 2.3 / 1;
+  --icon-size: 38rpx;
+  --icon-large: 44rpx;
+  --icon-small: 28rpx;
+  --calendar-dot: 8rpx;
+  --sheet-handle: 72rpx;
+  --color-scrim: rgba(20, 16, 14, .42);
+  --color-image-label: rgba(20, 16, 14, .72);
+  --skeleton-gradient: linear-gradient(90deg, var(--c-bg-sunken), var(--c-surface), var(--c-bg-sunken));
+  --skeleton-duration: 1.4s;
+  --reading-min: 0px;
+  --dish-min: 0px;
+  --button-min: 0px;
+}
+.tk-root.mode-elder {
+  --reading-min: 18px;
+  --dish-min: 21px;
+  --button-min: 56px;
+  --icon-size: var(--sp-6);
+  --dur-fast: 0ms;
+  --dur-base: 0ms;
+  --dur-slow: 0ms;
+  --skeleton-duration: 0ms;
+}

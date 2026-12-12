@@ -1,0 +1,24 @@
+<script setup lang="ts">
+import TabNav from './TabNav.vue'
+import OfflineBar from './OfflineBar.vue'
+import StateBlock from './StateBlock.vue'
+import { useSession } from '../stores/session'
+import { useTheme } from '../useTheme'
+defineProps<{ current: string; admin?: boolean; dock?: boolean }>()
+defineEmits<{ retry: [] }>()
+const session = useSession()
+const { themeClass, elder } = useTheme()
+</script>
+<template>
+  <view class="page" :class="[themeClass, { 'has-dock': dock }]">
+    <OfflineBar @retry="$emit('retry')" />
+    <template v-if="session.ready && session.user?.hasFamily && (!admin || !elder)">
+      <slot />
+      <TabNav :current="current" />
+    </template>
+    <StateBlock v-else-if="session.pending" loading />
+    <StateBlock v-else-if="!session.ready" title="家庭信息暂未加载">
+      <button class="primary" @tap="$emit('retry')">重试</button>
+    </StateBlock>
+  </view>
+</template>
