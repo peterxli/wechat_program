@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>宝宝每日食谱 · 高保真视觉稿 v0.1</title>
+<link rel="stylesheet" href="./tokens/tokens.css">
+<style>
+/* ============ 展台（预览页自身样式，不属于产品） ============ */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body.stage { background: #E9E5DF; color: #2A2420; font-family: -apple-system, "PingFang SC", sans-serif; transition: background .3s; }
+body.stage.forest { background: #DFE1DB; }
+.bar { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  padding: 14px 32px; background: rgba(250,248,244,.86); backdrop-filter: blur(12px); border-bottom: 1px solid rgba(0,0,0,.06); }
+.bar h1 { font: 600 17px/1.3 "Songti SC", serif; letter-spacing: .04em; }
+.bar .sub { font-size: 12px; color: #776d64; }
+.bar .sp { flex: 1; }
+.switch { display: flex; background: #ECE6DD; border-radius: 999px; padding: 3px; }
+.switch button { border: 0; background: none; padding: 8px 16px; border-radius: 999px; font-size: 13px; color: #6B6159; cursor: pointer; }
+.switch button.on { background: #fff; color: #2A2420; box-shadow: 0 1px 3px rgba(0,0,0,.08); font-weight: 600; }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+.intro { max-width: 1240px; margin: 36px auto 8px; padding: 0 32px; display: grid; grid-template-columns: 1.1fr 1fr; gap: 40px; }
+.intro h2 { font: 500 30px/1.3 "Songti SC", serif; letter-spacing: .02em; }
+.intro p { font-size: 14px; line-height: 1.8; color: #5d544c; margin-top: 10px; }
+.kw { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.kw span { font-size: 12px; padding: 5px 12px; border: 1px solid #cfc5b8; border-radius: 999px; color: #5d544c; }
+.board { max-width: 1240px; margin: 0 auto; padding: 24px 32px 80px; display: grid; grid-template-columns: repeat(auto-fill, minmax(375px, 1fr)); gap: 48px 40px; justify-items: center; }
+.slot { width: 375px; }
+.cap { margin-bottom: 14px; }
+.cap b { font: 600 15px/1.4 "Songti SC", serif; letter-spacing: .03em; }
+.cap b i { font-style: normal; color: #a4563a; margin-right: 8px; font-family: Georgia, serif; }
+.cap p { font-size: 12.5px; line-height: 1.7; color: #6f655c; margin-top: 4px; }
+.phone { width: 375px; height: 780px; border-radius: 44px; overflow: hidden; position: relative;
+  box-shadow: 0 0 0 10px #1d1a18, 0 0 0 11px #3a3531, 0 30px 60px -20px rgba(40,30,20,.45); }
+
+/* ============ 以下为产品界面，只用 Token ============ */
+.tk-root { background: var(--c-bg); color: var(--c-ink); font-family: var(--font-body); font-size: var(--fs-body); line-height: var(--lh-body); -webkit-font-smoothing: antialiased; }
+.scr { position: absolute; inset: 0; overflow-y: auto; scrollbar-width: none; padding-bottom: 150px; }
+.scr::-webkit-scrollbar { display: none; }
+.status { height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 28px 0 32px; font: 600 15px/1 var(--font-body); }
+.status .r { display: flex; gap: 6px; align-items: center; }
+.status .r i { display: block; width: 17px; height: 10px; border-radius: 2px; background: currentColor; opacity: .9; }
+/* 微信胶囊 */
+.capsule { position: absolute; top: 48px; right: 10px; width: 87px; height: 32px; border-radius: 16px; border: var(--bd-hair);
+  background: rgba(255,255,255,.7); display: flex; align-items: center; justify-content: space-around; z-index: 5; }
+.capsule::before { content: "•••"; font-size: 12px; letter-spacing: 1px; color: var(--c-ink); }
+.capsule::after { content: ""; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--c-ink); }
+.capsule span { width: 1px; height: 18px; background: var(--c-line-strong); }
+.nav { padding: 8px var(--page-x) 0; min-height: 44px; }
+.eyebrow { font-size: var(--fs-caption); letter-spacing: var(--ls-overline); color: var(--c-ink-2); }
+.title { font-family: var(--font-display); font-size: var(--fs-display); line-height: var(--lh-display); font-weight: var(--fw-semibold); letter-spacing: var(--ls-title); }
+.h1 { font-family: var(--font-display); font-size: var(--fs-h1); line-height: var(--lh-h1); font-weight: var(--fw-semibold); letter-spacing: var(--ls-title); }
+.h2 { font-family: var(--font-display); font-size: var(--fs-h2); line-height: var(--lh-h2); font-weight: var(--fw-semibold); letter-spacing: var(--ls-title); }
+.h3 { font-size: var(--fs-h3); line-height: var(--lh-h3); font-weight: var(--fw-medium); }
+.sub { font-size: var(--fs-sub); line-height: var(--lh-sub); color: var(--c-ink-2); }
+.cap-t { font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--c-ink-2); }
+.px { padding-left: var(--page-x); padding-right: var(--page-x); }
+.row { display: flex; align-items: center; gap: var(--sp-2); }
+.between { justify-content: space-between; }
+.grow { flex: 1; min-width: 0; }
+.mt1{margin-top:var(--sp-1)}.mt2{margin-top:var(--sp-2)}.mt3{margin-top:var(--sp-3)}.mt4{margin-top:var(--sp-4)}.mt5{margin-top:var(--sp-5)}.mt6{margin-top:var(--sp-6)}.mt8{margin-top:var(--sp-8)}
+svg.ic { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+svg.ic.s { width: 14px; height: 14px; }
+svg.ic.l { width: 22px; height: 22px; }
+
+/* 按钮 */
+.btn { height: var(--btn-h); padding: 0 var(--sp-5); border-radius: var(--r-pill); border: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  font: var(--fw-medium) var(--fs-body)/1 var(--font-body); cursor: pointer; transition: transform var(--dur-fast) var(--ease-out), background var(--dur-fast); white-space: nowrap; }
+.btn:active { transform: scale(var(--press-scale)); }
+.btn.sm { height: var(--btn-h-sm); padding: 0 var(--sp-3); font-size: var(--fs-sub); }
+.btn.brand { background: var(--c-brand); color: var(--c-on-strong); }
+.btn.strong { background: var(--c-strong); color: var(--c-on-strong); }
+.btn.line { background: transparent; color: var(--c-ink); box-shadow: inset 0 0 0 1px var(--c-line-strong); }
+.btn.ghost { background: transparent; color: var(--c-ink-2); padding: 0 var(--sp-2); }
+.btn.block { width: 100%; }
+.iconbtn { width: var(--hit-min); height: var(--hit-min); margin: -6px; border: 0; background: none; color: var(--c-ink-2); display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; cursor: pointer; flex: none; }
+/* 徽章 */
+.tag { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: var(--r-xs); font-size: var(--fs-caption); line-height: 1; white-space: nowrap; font-weight: var(--fw-medium); }
+.tag.brand { background: var(--c-brand-soft); color: var(--c-brand-ink); }
+.tag.ok { background: var(--c-ok-soft); color: var(--c-ok); }
+.tag.warn { background: var(--c-warn-soft); color: var(--c-warn); }
+.tag.gone { background: var(--c-gone-soft); color: var(--c-gone); }
+.tag.danger { background: var(--c-danger-soft); color: var(--c-danger); }
+.tag.info { background: var(--c-info-soft); color: var(--c-info); }
+.tag.reuse { background: var(--c-reuse-soft); color: var(--c-reuse); }
+.tag.plain { background: transparent; color: var(--c-ink-2); box-shadow: inset 0 0 0 1px var(--c-line-strong); }
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: var(--r-pill); background: var(--c-surface); border: var(--bd-hair); font-size: var(--fs-sub); color: var(--c-ink); }
+/* 卡片 */
+.card { background: var(--c-surface); border-radius: var(--r-md); box-shadow: var(--sh-1); border: var(--bd-hair); }
+.pad { padding: var(--card-pad); }
+.divider { height: 1px; background: var(--c-line); }
+/* 图片 */
+.img { background: var(--img-placeholder) center/cover no-repeat; filter: var(--img-filter); flex: none; }
+.thumb { width: var(--img-thumb); height: var(--img-thumb); border-radius: var(--r-sm); }
+.thumb.s { width: 44px; height: 44px; }
+/* 分段 */
+.seg { display: flex; background: var(--c-bg-sunken); border-radius: var(--r-pill); padding: 3px; }
+.seg button { flex: 1; height: 32px; border: 0; background: none; border-radius: var(--r-pill); font: var(--fs-sub)/1 var(--font-body); color: var(--c-ink-2); cursor: pointer; transition: all var(--dur-fast); }
+.seg button.on { background: var(--c-surface); color: var(--c-ink); font-weight: var(--fw-medium); box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+/* 底部 Tab */
+.tabbar { position: absolute; left: 0; right: 0; bottom: 0; height: 82px; padding-bottom: 26px; background: var(--c-surface); border-top: var(--bd-hair); display: flex; z-index: 10; }
+.tabbar a { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: var(--fs-micro); color: var(--c-ink-3); text-decoration: none; }
+.tabbar a.on { color: var(--c-ink); font-weight: var(--fw-semibold); }
+.tabbar a.on svg { stroke: var(--c-brand); }
+.home-ind { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: 134px; height: 5px; border-radius: 3px; background: var(--c-ink); z-index: 11; }
+
+/* ---------- 首页 ---------- */
+.week { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
+.week div { padding: 8px 0 6px; border-radius: var(--r-sm); cursor: pointer; }
+.week small { display: block; font-size: var(--fs-caption); color: var(--c-ink-2); }
+.week b { display: block; font: 500 17px/1.6 var(--font-num); }
+.week i { display: block; width: 4px; height: 4px; border-radius: 50%; margin: 2px auto 0; background: var(--c-ok); }
+.week i.no { background: transparent; }
+.week .on { background: var(--c-strong); color: var(--c-on-strong); }
+.week .on small { color: inherit; opacity: .7; }
+.week .on i { background: var(--c-on-strong); }
+.alert { display: flex; gap: var(--sp-3); align-items: flex-start; padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md); background: var(--c-danger-soft); color: var(--c-danger); }
+.alert .t { font-size: var(--fs-sub); line-height: var(--lh-sub); color: var(--c-ink); }
+.alert .t b { color: var(--c-danger); }
+.meal { display: grid; grid-template-columns: 44px 1fr; gap: var(--sp-3); }
+.meal .time { padding-top: 18px; text-align: right; font: 500 var(--fs-caption)/1.3 var(--font-num); color: var(--c-ink-2); }
+.meal .time em { display: block; font-style: normal; font-family: var(--font-body); color: var(--c-ink); font-size: var(--fs-sub); margin-bottom: 2px; }
+.mini { padding: var(--sp-3); display: flex; gap: var(--sp-3); align-items: center; }
+.dinner { overflow: hidden; }
+.dinner .hero { height: 150px; position: relative; display: flex; align-items: flex-end; padding: var(--sp-4); }
+.dinner .hero::after { content: ""; position: absolute; inset: 0; background: var(--img-overlay); }
+.dinner .hero > * { position: relative; z-index: 1; }
+.dinner .hero .h2, .dinner .hero .cap-t { color: #fff; }
+.glass { background: rgba(255,253,249,.92); color: var(--c-reuse); }
+.dish { display: flex; gap: var(--sp-3); align-items: flex-start; padding: var(--sp-3) 0; }
+.dish + .dish { border-top: var(--bd-hair); }
+.dish .note { font-size: var(--fs-sub); color: var(--c-ink-2); line-height: var(--lh-sub); margin-top: 2px; }
+.dish .tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.sect { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-caption); letter-spacing: var(--ls-overline); color: var(--c-ink-2); }
+.sect::after { content: ""; flex: 1; height: 1px; background: var(--c-line); }
+.askbar { position: absolute; left: 12px; right: 12px; bottom: 92px; height: 52px; border-radius: var(--r-pill); background: var(--c-surface-raised); box-shadow: var(--sh-2); border: var(--bd-hair);
+  display: flex; align-items: center; padding: 0 6px 0 18px; gap: 6px; z-index: 9; }
+.askbar span { flex: 1; font-size: var(--fs-sub); color: var(--c-ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.askbar .mic { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--c-bg-sunken); color: var(--c-ink-2); display: flex; align-items: center; justify-content: center; position: relative; }
+.askbar .mic::after { content: "V1.1"; position: absolute; top: -6px; right: -4px; font-size: 9px; padding: 1px 4px; border-radius: 6px; background: var(--c-ink); color: #fff; }
+.askbar .go { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--c-strong); color: var(--c-on-strong); display: flex; align-items: center; justify-content: center; }
+.grid7 { display: grid; grid-template-columns: 36px repeat(7, 1fr); gap: 3px; font-size: 10.5px; line-height: 1.35; }
+.grid7 > div { background: var(--c-surface); border-radius: 6px; padding: 5px 3px; min-height: 46px; color: var(--c-ink); }
+.grid7 > .h { background: none; min-height: 0; text-align: center; color: var(--c-ink-2); font-size: var(--fs-caption); }
+.grid7 > .m { background: none; color: var(--c-ink-2); display: flex; align-items: center; font-size: var(--fs-caption); }
+.grid7 > .today { box-shadow: inset 0 0 0 1px var(--c-brand); }
+.grid7 > .dup { background: var(--c-warn-soft); }
+.grid7 > .empty { background: transparent; border: 1px dashed var(--c-line-strong); }
+
+/* ---------- 买菜 ---------- */
+.grp { margin-top: var(--sp-6); }
+.grp h4 { font-weight: var(--fw-medium); font-size: var(--fs-caption); letter-spacing: var(--ls-overline); color: var(--c-ink-2); padding: 0 var(--sp-1) var(--sp-2); display: flex; justify-content: space-between; }
+.item { display: flex; gap: var(--sp-3); align-items: flex-start; padding: 14px var(--sp-4); cursor: pointer; transition: opacity var(--dur-base); }
+.item + .item { border-top: var(--bd-hair); }
+.box { width: 22px; height: 22px; border-radius: 7px; box-shadow: inset 0 0 0 1.5px var(--c-line-strong); flex: none; margin-top: 1px; display: flex; align-items: center; justify-content: center; color: transparent; transition: all var(--dur-fast); }
+.item.done .box { background: var(--c-strong); box-shadow: none; color: var(--c-on-strong); }
+.item.done .nm { text-decoration: line-through; color: var(--c-ink-3); }
+.item.done .sub { opacity: .6; }
+.nm { font-size: var(--fs-h3); font-weight: var(--fw-medium); line-height: 1.4; }
+.fold { display: flex; align-items: center; justify-content: space-between; padding: 14px var(--sp-4); cursor: pointer; }
+.fold svg { transition: transform var(--dur-base); }
+.fold.open svg { transform: rotate(180deg); }
+.foldbody { display: none; }
+.foldbody.open { display: block; }
+.actbar { position: absolute; left: 12px; right: 12px; bottom: 92px; border-radius: var(--r-md); background: var(--c-strong); color: var(--c-on-strong); padding: 10px 10px 10px 18px; display: flex; align-items: center; justify-content: space-between; box-shadow: var(--sh-2); z-index: 9; transition: transform var(--dur-base) var(--ease-out), opacity var(--dur-base); }
+.actbar.hide { transform: translateY(20px); opacity: 0; pointer-events: none; }
+.actbar .btn { background: var(--c-surface); color: var(--c-ink); }
+
+/* ---------- 库存 ---------- */
+.quick { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
+.quick .card { padding: var(--sp-4); }
+.quick .n { font: 500 26px/1.1 var(--font-num); }
+.cats { display: flex; gap: var(--sp-5); overflow-x: auto; scrollbar-width: none; border-bottom: var(--bd-hair); }
+.cats span { padding: 10px 0; font-size: var(--fs-body); color: var(--c-ink-2); white-space: nowrap; }
+.cats span.on { color: var(--c-ink); font-weight: var(--fw-semibold); box-shadow: inset 0 -2px 0 var(--c-brand); }
+.search { height: 40px; border-radius: var(--r-pill); background: var(--c-bg-sunken); display: flex; align-items: center; gap: 8px; padding: 0 14px; color: var(--c-ink-3); font-size: var(--fs-sub); }
+.stock { display: flex; align-items: center; gap: var(--sp-3); padding: 12px var(--sp-4); }
+.stock + .stock { border-top: var(--bd-hair); }
+.tri { display: flex; background: var(--c-bg-sunken); border-radius: var(--r-pill); padding: 2px; flex: none; }
+.tri button { height: 30px; min-width: 44px; padding: 0 9px; border: 0; background: none; border-radius: var(--r-pill); font: var(--fs-caption)/1 var(--font-body); color: var(--c-ink-2); cursor: pointer; transition: all var(--dur-fast); }
+.tri button.on.s1 { background: var(--c-ok); color: #fff; }
+.tri button.on.s2 { background: var(--c-warn); color: #fff; }
+.tri button.on.s3 { background: var(--c-gone); color: #fff; }
+
+/* ---------- 菜谱详情 ---------- */
+.hero43 { aspect-ratio: var(--img-ratio-hero); width: 100%; position: relative; }
+.hero43 .back { position: absolute; top: 48px; left: 14px; width: 36px; height: 36px; border-radius: 50%; background: rgba(255,253,249,.9); display: flex; align-items: center; justify-content: center; color: var(--c-ink); }
+.hero43 .src { position: absolute; right: 12px; bottom: 12px; display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: var(--r-pill); background: rgba(20,16,14,.55); color: #fff; font-size: var(--fs-caption); backdrop-filter: blur(6px); }
+.sheet-top { margin-top: -24px; position: relative; background: var(--c-bg); border-radius: var(--r-lg) var(--r-lg) 0 0; padding-top: var(--sp-6); }
+.babybox { border-radius: var(--r-md); background: var(--c-brand-soft); padding: var(--sp-4); position: relative; }
+.babybox .k { font-size: var(--fs-caption); letter-spacing: var(--ls-overline); color: var(--c-brand-ink); font-weight: var(--fw-semibold); }
+.ing { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; }
+.ing + .ing { border-top: var(--bd-hair); }
+.step { display: grid; grid-template-columns: 32px 1fr; gap: var(--sp-2); padding: var(--sp-3) 0; }
+.step b { font: 400 22px/1.2 var(--font-num); color: var(--c-brand); }
+.bottombar { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px var(--page-x) 34px; background: var(--c-surface); border-top: var(--bd-hair); display: flex; gap: var(--sp-3); z-index: 10; }
+
+/* ---------- 周回顾 ---------- */
+.hero-num { font: 500 var(--fs-hero)/var(--lh-hero) var(--font-num); letter-spacing: -0.01em; }
+.stack { display: flex; height: 10px; border-radius: 5px; overflow: hidden; gap: 2px; }
+.nrow { display: grid; grid-template-columns: 60px 1fr 92px; align-items: center; gap: var(--sp-3); padding: 10px 0; }
+.nrow + .nrow { border-top: var(--bd-hair); }
+.bar0 { height: 6px; border-radius: 3px; background: var(--c-bg-sunken); overflow: hidden; }
+.bar0 i { display: block; height: 100%; border-radius: 3px; }
+.dot { width: 8px; height: 8px; border-radius: 2px; display: inline-block; margin-right: 6px; }
+.wall { display: flex; flex-wrap: wrap; gap: 6px; }
+.wall span { font-size: var(--fs-caption); padding: 4px 9px; border-radius: var(--r-pill); background: var(--c-bg-sunken); color: var(--c-ink); }
+.top3 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
+.rank { display: flex; gap: 10px; align-items: center; padding: 8px 0; }
+.rank em { font: 400 18px/1 var(--font-num); font-style: normal; color: var(--c-ink-3); width: 12px; }
+
+/* ---------- 长辈模式 ---------- */
+.mode-elder .bigdish { padding: var(--sp-5) 0; }
+.mode-elder .bigdish + .bigdish { border-top: 1px solid var(--c-line); }
+.mode-elder .how { margin-top: var(--sp-3); padding: var(--sp-3) var(--sp-4); background: var(--c-bg-sunken); border-radius: var(--r-sm); font-size: var(--fs-body); line-height: var(--lh-body); color: var(--c-ink); }
+.mode-elder .num { display: inline-flex; width: 30px; height: 30px; border-radius: 50%; background: var(--c-strong); color: #fff; align-items: center; justify-content: center; font: 600 17px/1 var(--font-body); margin-right: 10px; vertical-align: 2px; }
+.mode-elder .seg button { height: 48px; font-size: var(--fs-body); }
+.mode-elder .tabbar { height: 92px; }
+.mode-elder .tabbar a { font-size: var(--fs-micro); }
+.mode-elder .tabbar svg { width: 26px; height: 26px; }
+.banner { padding: var(--sp-4); border-radius: var(--r-md); background: var(--c-strong); color: var(--c-on-strong); font-size: var(--fs-h3); font-weight: var(--fw-semibold); display: flex; align-items: center; gap: 10px; }
+
+/* ---------- 状态 ---------- */
+.sk { background: linear-gradient(90deg, var(--c-bg-sunken) 0%, var(--c-surface) 50%, var(--c-bg-sunken) 100%); background-size: 200% 100%; animation: sk 1.4s ease-in-out infinite; border-radius: 6px; }
+@keyframes sk { 0% { background-position: 100% 0 } 100% { background-position: -100% 0 } }
+@media (prefers-reduced-motion: reduce) { .sk { animation: none; } * { transition: none !important; } }
+.state-l { font-size: var(--fs-caption); letter-spacing: .14em; color: var(--c-ink-3); margin: var(--sp-6) 0 var(--sp-2); }
+.note-bar { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: var(--r-sm); font-size: var(--fs-sub); }
+.empty { text-align: center; padding: var(--sp-8) var(--sp-6); }
+.empty .ring { width: 64px; height: 64px; margin: 0 auto var(--sp-4); border-radius: 50%; border: 1px solid var(--c-line-strong); display: flex; align-items: center; justify-content: center; color: var(--c-ink-3); }
+.toast { margin: 0 auto; width: fit-content; padding: 12px 18px; border-radius: var(--r-sm); background: rgba(30,26,23,.92); color: #fff; font-size: var(--fs-sub); display: flex; gap: 8px; align-items: center; }
+
+/* ---------- 半屏弹窗 ---------- */
+.dim { position: absolute; inset: 0; background: rgba(20,16,14,.42); z-index: 20; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 21; background: var(--c-surface); border-radius: var(--r-lg) var(--r-lg) 0 0; padding: 10px var(--page-x) 34px; }
+.grab { width: 36px; height: 4px; border-radius: 2px; background: var(--c-line-strong); margin: 0 auto var(--sp-4); }
+.diff { display: grid; grid-template-columns: 1fr 20px 1fr; align-items: center; gap: 6px; padding: 12px 0; }
+.diff + .diff { border-top: var(--bd-hair); }
+.diff .was { color: var(--c-ink-3); text-decoration: line-through; font-size: var(--fs-sub); }
+.diff .now { font-weight: var(--fw-medium); font-size: var(--fs-sub); }
+.impact { background: var(--c-bg); border-radius: var(--r-sm); padding: var(--sp-3) var(--sp-4); }
+</style>
+</head>
+<body class="stage">
+
+<!-- 图标 sprite（线性 1.6 描边，统一 24 网格；产品里不用 emoji 当图标） -->
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M5 3v6a3 3 0 0 0 6 0V3M8 3v18M18 21V3c-2.5 1-4 3.5-4 7v4h4"/></symbol>
+  <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 8h14l-1.2 12H6.2L5 8z"/><path d="M9 8V7a3 3 0 0 1 6 0v1"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M6 10h12M9 6.5v1.5M9 13v3"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 17l.7 1.8 1.8.7-1.8.7L19 22l-.7-1.8-1.8-.7 1.8-.7z"/></symbol>
+  <symbol id="i-snow" viewBox="0 0 24 24"><path d="M12 2v20M3.5 7l17 10M20.5 7l-17 10M9 4l3 2 3-2M9 20l3-2 3 2"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 9h14l-3-3M20 15H6l3 3"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5"/></symbol>
+  <symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5s1.3 1.8 3.5 1.8 3.5-1.8 3.5-1.8M9 9.5h.01M15 9.5h.01"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5l9 16H3z"/><path d="M12 10v4M12 17h.01"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-hide" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.1A9.6 9.6 0 0 1 12 6c6 0 9 6 9 6a15 15 0 0 1-2.3 3.1M6.6 6.6C4.2 8.2 3 12 3 12s3 6 9 6a8.8 8.8 0 0 0 4.4-1.2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5-2.7M19 13a10 10 0 0 0-2.3-1.6M2 9.5a15 15 0 0 1 4.5-2.9M22 9.5A15 15 0 0 0 11 5.7M12 20h.01"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+  <symbol id="i-frozen" viewBox="0 0 24 24"><path d="M12 3v18M5 7.5l14 9M19 7.5l-14 9"/></symbol>
+</svg>
+
+<div class="bar">
+  <div>
+    <h1>宝宝每日食谱 · 高保真视觉稿 v0.1</h1>
+    <div class="sub">用鼠标在手机里滚动；勾选、切换、展开都能点。所有颜色字号均来自 tokens/tokens.css</div>
+  </div>
+  <div class="sp"></div>
+  <div class="switch" role="tablist" aria-label="切换视觉方案">
+    <button class="on" data-theme="clay"><span class="swatch" style="background:#A4563A"></span>A 白瓷暖陶（推荐）</button>
+    <button data-theme="forest"><span class="swatch" style="background:#2F4A3C"></span>B 深森和风</button>
+  </div>
+</div>
+
+<section class="intro">
+  <div>
+    <h2 id="themeName">A · 白瓷暖陶</h2>
+    <p id="themeDesc">像一本放在厨房台面上的美食杂志：宣纸米色的底，白瓷一样的卡片，只有一种陶土红做强调。标题用宋体，正文用系统黑体，大量留白，把视觉重心让给食物照片。</p>
+    <div class="kw" id="themeKw"><span>杂志感排版</span><span>宣纸米 + 白瓷</span><span>单一陶土红强调</span><span>宋体标题</span><span>食物是主角</span></div>
+  </div>
+  <div>
+    <h2 style="font-size:20px">为什么这样更“高级”</h2>
+    <p>① 颜色少：整个界面只有一个强调色，状态色都调成低饱和的“泥土色”，不会出现糖果色。② 字有性格：标题用宋体，像菜单和杂志，数字也用衬线体。③ 留白大：页面左右 20px、区块间 32px，比常见母婴 App 宽一截。④ 以线代影：卡片靠 1 根发丝线分隔，阴影几乎看不见。⑤ 照片统一调色：不同来源的成品图压一点饱和，看起来像同一个摄影师拍的。</p>
+  </div>
+</section>
+
+<main class="board">
+
+<!-- ============ 01 首页 · 日视图 ============ -->
+<div class="slot">
+  <div class="cap"><b><i>01</i>菜单首页 · 日视图</b><p>一天五餐按时间轴排开，早午加餐做成一行一卡的“小条”，晚餐做成带大图的主卡：上半宝宝饭、下半大人饭，顶部黄铜色徽章写明一锅出共用的食材。底部常驻大白话输入条，右侧预留语音位。</p></div>
+  <div class="phone tk-root">
+    <div class="scr" id="homeScr">
+      <div class="status"><span>9:41</span><span class="r"><i></i></span></div>
+      <div class="capsule"><span></span></div>
+      <div class="nav">
+        <div class="eyebrow">周三 · 12 月 17 日</div>
+        <div class="row between mt1">
+          <div class="title">今日菜单</div>
+        </div>
+        <div class="row mt3" style="gap:8px">
+          <span class="chip"><svg class="ic s"><use href="#i-user"/></svg>宝宝 1岁7个月</span>
+          <div class="grow"></div>
+          <button class="btn sm brand"><svg class="ic s"><use href="#i-spark"/></svg>一键排餐</button>
+          <button class="btn sm line"><svg class="ic s"><use href="#i-snow"/></svg>清冰箱</button>
+        </div>
+      </div>
+
+      <div class="px mt5">
+        <div class="week">
+          <div><small>一</small><b>15</b><i></i></div>
+          <div><small>二</small><b>16</b><i></i></div>
+          <div class="on"><small>三</small><b>17</b><i></i></div>
+          <div><small>四</small><b>18</b><i></i></div>
+          <div><small>五</small><b>19</b><i></i></div>
+          <div><small>六</small><b>20</b><i class="no"></i></div>
+          <div><small>日</small><b>21</b><i class="no"></i></div>
+        </div>
+        <div class="seg mt4" id="homeSeg"><button class="on" data-v="day">日视图</button><button data-v="week">周总览</button></div>
+      </div>
+
+      <div id="dayView">
+        <div class="px mt4">
+          <div class="alert" role="alert">
+            <svg class="ic" style="margin-top:2px"><use href="#i-alert"/></svg>
+            <div class="grow t"><b>过敏红线</b>　周五午餐「芒果小米糕」含新加入的过敏原「芒果」</div>
+            <button class="btn sm brand" style="background:var(--c-danger)">一键替换</button>
+          </div>
+        </div>
+
+        <div class="px mt5" style="display:flex;flex-direction:column;gap:12px">
+          <div class="meal"><div class="time"><em>早餐</em>07:30</div>
+            <div class="card mini">
+              <div class="img thumb" style="background-image:url(https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=200&q=70&auto=format&fit=crop)"></div>
+              <div class="grow"><div class="row"><span class="h3">鸡蛋羹 · 小馄饨</span></div>
+                <div class="row mt1" style="gap:6px"><span class="tag plain">夫妻快手</span><span class="tag info"><svg class="ic s"><use href="#i-frozen"/></svg>冷冻半成品</span></div></div>
+              <button class="iconbtn" aria-label="换一换"><svg class="ic"><use href="#i-swap"/></svg></button>
+            </div></div>
+          <div class="meal"><div class="time"><em>加餐</em>10:00</div>
+            <div class="card mini">
+              <div class="img thumb" style="background-image:url(https://images.unsplash.com/photo-1606787366850-de6330128bfc?w=200&q=70&auto=format&fit=crop)"></div>
+              <div class="grow"><span class="h3">蓝莓 · 原味酸奶</span><div class="row mt1"><span class="tag plain">随手准备</span></div></div>
+              <button class="iconbtn" aria-label="换一换"><svg class="ic"><use href="#i-swap"/></svg></button>
+            </div></div>
+          <div class="meal"><div class="time"><em>午餐</em>11:30</div>
+            <div class="card mini" style="align-items:flex-start">
+              <div class="img thumb" style="background-image:url(https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=200&q=70&auto=format&fit=crop)"></div>
+              <div class="grow"><span class="h3">番茄牛肉烩饭 · 青菜</span>
+                <div class="row mt1" style="gap:6px"><span class="tag plain">奶奶制作</span><span class="tag ok"><svg class="ic s"><use href="#i-smile"/></svg>宝宝爱吃</span></div>
+                <div class="row mt2" style="gap:14px"><button class="btn ghost sm" style="padding:0"><svg class="ic s"><use href="#i-copy"/></svg>复制发奶奶</button><button class="btn ghost sm" style="padding:0"><svg class="ic s"><use href="#i-smile"/></svg>记反馈</button></div>
+              </div>
+              <button class="iconbtn" aria-label="换一换"><svg class="ic"><use href="#i-swap"/></svg></button>
+            </div></div>
+          <div class="meal"><div class="time"><em>加餐</em>15:30</div>
+            <div class="card mini">
+              <div class="img thumb" style="background-image:url(https://images.unsplash.com/photo-1528207776546-365bb710ee93?w=200&q=70&auto=format&fit=crop)"></div>
+              <div class="grow"><span class="h3">香蕉松饼</span><div class="row mt1"><span class="tag plain">随手准备</span></div></div>
+              <button class="iconbtn" aria-label="换一换"><svg class="ic"><use href="#i-swap"/></svg></button>
+            </div></div>
+
+          <!-- 晚餐主卡 -->
+          <div class="meal"><div class="time"><em>晚餐</em>18:00</div>
+            <div class="card dinner">
+              <div class="hero img" style="background-image:url(https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=600&q=70&auto=format&fit=crop)">
+                <div class="grow">
+                  <span class="tag glass"><svg class="ic s"><use href="#i-link"/></svg>一锅出 · 共用 排骨 · 西兰花</span>
+                  <div class="h2 mt2">阿姨制作 · 4 + 2 道</div>
+                </div>
+              </div>
+              <div style="padding:6px 16px 4px">
+                <div class="sect mt3">宝宝饭</div>
+                <div class="dish"><div class="img thumb s" style="background-image:url(https://images.unsplash.com/photo-1547592180-85f173990554?w=160&q=70&auto=format&fit=crop)"></div>
+                  <div class="grow"><div class="h3">奶香黑芝麻馒头</div><div class="tags"><span class="tag info"><svg class="ic s"><use href="#i-frozen"/></svg>冷冻半成品</span></div></div>
+                  <button class="iconbtn" aria-label="换一换"><svg class="ic s"><use href="#i-swap"/></svg></button></div>
+                <div class="dish"><div class="img thumb s" style="background-image:url(https://images.unsplash.com/photo-1544025162-d76694265947?w=160&q=70&auto=format&fit=crop)"></div>
+                  <div class="grow"><div class="h3">清蒸排骨</div><div class="tags"><span class="tag reuse">共用 排骨</span></div></div>
+                  <button class="iconbtn" aria-label="换一换"><svg class="ic s"><use href="#i-swap"/></svg></button></div>
+                <div class="dish"><div class="img thumb s" style="background-image:url(https://images.unsplash.com/photo-1525351484163-7529414344d8?w=160&q=70&auto=format&fit=crop)"></div>
+                  <div class="grow"><div class="h3">时蔬鸡蛋饼</div><div class="note">菠菜 + 西兰花焯水切碎，胡萝卜擦丝焯水，脱皮玉米粒</div>
+                    <div class="tags"><span class="tag reuse">共用 西兰花</span><span class="tag brand"><svg class="ic s"><use href="#i-hide"/></svg>已藏入 胡萝卜</span></div></div>
+                  <button class="iconbtn" aria-label="换一换"><svg class="ic s"><use href="#i-swap"/></svg></button></div>
+                <div class="dish"><div class="img thumb s" style="background-image:url(https://images.unsplash.com/photo-1455619452474-d2be8b1e70cd?w=160&q=70&auto=format&fit=crop)"></div>
+                  <div class="grow"><div class="h3">黄瓜鸡蛋汤</div></div>
+                  <button class="iconbtn" aria-label="换一换"><svg class="ic s"><use href="#i-swap"/></svg></button></div>
+
+                <div class="sect mt4">大人饭<span class="tag warn" style="letter-spacing:0">不用做主食</span></div>
+                <div class="dish"><div class="img thumb s" style="background-image:url(https://images.unsplash.com/photo-1559847844-5315695dadae?w=160&q=70&auto=format&fit=crop)"></div>
+                  <div class="grow"><div class="h3">排骨南瓜土豆炖豆角</div><div class="tags"><span class="tag reuse">共用 排骨</span></div></div>
+                  <button class="iconbtn" aria-label="换一换"><svg class="ic s"><use href="#i-swap"/></svg></button></div>
+                <div class="dish"><div class="img thumb s" style="background-image:url(https://images.unsplash.com/photo-1564834724105-918b73d1b9e0?w=160&q=70&auto=format&fit=crop)"></div>
+                  <div class="grow"><div class="h3">蒜蓉西兰花炒虾仁</div><div class="tags"><span class="tag reuse">共用 西兰花</span></div></div>
+                  <button class="iconbtn" aria-label="换一换"><svg class="ic s"><use href="#i-swap"/></svg></button></div>
+              </div>
+              <div class="divider"></div>
+              <div class="row" style="padding:12px 16px;gap:8px">
+                <button class="btn sm strong grow"><svg class="ic s"><use href="#i-copy"/></svg>复制发阿姨</button>
+                <button class="btn sm line"><svg class="ic s"><use href="#i-smile"/></svg>记反馈</button>
+                <button class="btn sm ghost">换整餐</button>
+              </div>
+            </div></div>
+        </div>
+      </div>
+
+      <div id="weekView" style="display:none" class="px mt4">
+        <div class="grid7">
+          <div class="h"></div><div class="h">一</div><div class="h">二</div><div class="h">三</div><div class="h">四</div><div class="h">五</div><div class="h">六</div><div class="h">日</div>
+          <div class="m">早</div><div>蒸蛋</div><div>小馄饨</div><div class="today">鸡蛋羹</div><div>南瓜粥</div><div>蒸蛋</div><div class="empty"></div><div class="empty"></div>
+          <div class="m">加</div><div>苹果</div><div>酸奶</div><div class="today">蓝莓</div><div>香蕉</div><div>梨</div><div class="empty"></div><div class="empty"></div>
+          <div class="m">午</div><div>鸡肉饭</div><div>鳕鱼面</div><div class="today">番茄牛肉</div><div>虾仁粥</div><div style="background:var(--c-danger-soft);color:var(--c-danger)">芒果糕</div><div class="empty"></div><div class="empty"></div>
+          <div class="m">加</div><div>松饼</div><div>山药</div><div class="today">松饼</div><div>溶豆</div><div>奶酪</div><div class="empty"></div><div class="empty"></div>
+          <div class="m">晚</div><div>肉丸面</div><div class="dup">清蒸排骨</div><div class="today dup">清蒸排骨</div><div>牛肉饼</div><div>鱼丸汤</div><div class="empty"></div><div class="empty"></div>
+        </div>
+        <div class="row mt3" style="gap:14px;flex-wrap:wrap">
+          <span class="cap-t"><span class="dot" style="background:var(--c-warn-soft);box-shadow:inset 0 0 0 1px var(--c-warn)"></span>3 天内重样</span>
+          <span class="cap-t"><span class="dot" style="background:var(--c-danger-soft);box-shadow:inset 0 0 0 1px var(--c-danger)"></span>红线冲突</span>
+          <span class="cap-t"><span class="dot" style="border:1px dashed var(--c-line-strong)"></span>未排餐</span>
+        </div>
+      </div>
+    </div>
+    <div class="askbar"><svg class="ic" style="color:var(--c-brand)"><use href="#i-spark"/></svg><span>说一句话改菜单，如「周四晚饭大人想吃酸辣的」</span>
+      <button class="mic" aria-label="语音输入（V1.1）"><svg class="ic"><use href="#i-mic"/></svg></button>
+      <button class="go" aria-label="发送"><svg class="ic"><use href="#i-up"/></svg></button></div>
+    <nav class="tabbar">
+      <a class="on"><svg class="ic l"><use href="#i-menu"/></svg>菜单</a><a><svg class="ic l"><use href="#i-bag"/></svg>买菜</a><a><svg class="ic l"><use href="#i-box"/></svg>库存</a><a><svg class="ic l"><use href="#i-book"/></svg>菜谱</a><a><svg class="ic l"><use href="#i-user"/></svg>我的</a>
+    </nav><div class="home-ind"></div>
+  </div>
+</div>
+
+<!-- ============ 02 大白话调餐 · 预览对比 ============ -->
+<div class="slot">
+  <div class="cap"><b><i>02</i>大白话调餐 · 改前改后对比</b><p>说完一句话不直接改，先弹半屏卡：左边划掉的是原来的，右边是新的；下方写清对买菜清单和一锅出的影响。点「确认应用」才生效。</p></div>
+  <div class="phone tk-root">
+    <div class="scr" style="overflow:hidden">
+      <div class="status"><span>9:41</span><span class="r"><i></i></span></div>
+      <div class="nav"><div class="eyebrow">周四 · 12 月 18 日</div><div class="title mt1">今日菜单</div></div>
+      <div class="px mt6"><div class="card pad" style="height:220px"></div><div class="card pad mt3" style="height:120px"></div></div>
+    </div>
+    <div class="dim"></div>
+    <div class="sheet">
+      <div class="grab"></div>
+      <div class="cap-t" style="letter-spacing:var(--ls-overline)">你说的</div>
+      <div class="sub mt1" style="color:var(--c-ink)">「周四晚饭大人想吃酸辣口的，宝宝那顿别吃虾换成牛肉，大人不用做主食」</div>
+      <div class="h2 mt5">这样改，可以吗？</div>
+      <div class="mt2">
+        <div class="diff"><span class="was">虾仁蒸蛋</span><svg class="ic s" style="color:var(--c-ink-3)"><use href="#i-right"/></svg><span class="now">番茄牛肉末蒸蛋 <span class="tag brand">宝宝</span></span></div>
+        <div class="diff"><span class="was">清炒小油菜</span><svg class="ic s" style="color:var(--c-ink-3)"><use href="#i-right"/></svg><span class="now">酸辣土豆丝 <span class="tag plain">大人</span></span></div>
+        <div class="diff"><span class="was">番茄炒蛋</span><svg class="ic s" style="color:var(--c-ink-3)"><use href="#i-right"/></svg><span class="now">酸汤肥牛 <span class="tag plain">大人</span></span></div>
+        <div class="diff"><span class="was">大人含主食</span><svg class="ic s" style="color:var(--c-ink-3)"><use href="#i-right"/></svg><span class="now">不用做主食</span></div>
+      </div>
+      <div class="impact mt3">
+        <div class="row" style="gap:6px"><span class="tag reuse"><svg class="ic s"><use href="#i-link"/></svg>一锅出</span><span class="sub" style="color:var(--c-ink)">变为共用「牛肉」</span></div>
+        <div class="row mt2" style="gap:6px"><span class="tag plain"><svg class="ic s"><use href="#i-bag"/></svg>买菜</span><span class="sub" style="color:var(--c-ink)">新增 牛肉末、肥牛、土豆；去掉 虾仁</span></div>
+      </div>
+      <div class="row mt5" style="gap:12px"><button class="btn line" style="width:120px">取消</button><button class="btn brand grow">确认应用</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 03 买菜 ============ -->
+<div class="slot">
+  <div class="cap"><b><i>03</i>买菜清单</b><p>按逛超市的动线分组；同一食材合并成一条，小字写清给哪顿哪道菜用。家里有的自动折到最下面。勾选后沉底划线，底部浮出「同步库存」条。</p></div>
+  <div class="phone tk-root">
+    <div class="scr">
+      <div class="status"><span>9:41</span><span class="r"><i></i></span></div>
+      <div class="capsule"><span></span></div>
+      <div class="nav"><div class="eyebrow">明日 · 周四</div><div class="row between mt1"><div class="title">买菜</div></div></div>
+      <div class="px mt4">
+        <div class="seg"><button class="on">明日待买</button><button>未来 3 天</button><button>本周</button><button>自定义</button></div>
+        <div class="row between mt4"><span class="sub">待买 <b style="color:var(--c-ink);font-family:var(--font-num);font-size:17px">9</b> 项 · 已过滤家里有的 6 项</span><button class="btn sm line"><svg class="ic s"><use href="#i-copy"/></svg>复制发微信</button></div>
+
+        <div class="grp"><h4><span>新鲜蔬菜</span><span>5</span></h4>
+          <div class="card" data-list>
+            <div class="item"><span class="box"><svg class="ic s"><use href="#i-check"/></svg></span><div class="grow"><div class="row"><span class="nm">菠菜</span><span class="tag warn">快没了</span></div><div class="sub">周三晚餐 · 时蔬鸡蛋饼</div></div></div>
+            <div class="item"><span class="box"><svg class="ic s"><use href="#i-check"/></svg></span><div class="grow"><div class="row"><span class="nm">西兰花</span><span class="tag reuse">共用</span></div><div class="sub">周三晚餐 · 宝宝鸡蛋饼 / 大人炒虾仁</div></div></div>
+            <div class="item"><span class="box"><svg class="ic s"><use href="#i-check"/></svg></span><div class="grow"><span class="nm">黄瓜</span><div class="sub">周三晚餐 · 黄瓜鸡蛋汤</div></div></div>
+            <div class="item"><span class="box"><svg class="ic s"><use href="#i-check"/></svg></span><div class="grow"><span class="nm">豆角</span><div class="sub">周三晚餐 · 大人炖豆角</div></div></div>
+            <div class="item done"><span class="box"><svg class="ic s"><use href="#i-check"/></svg></span><div class="grow"><span class="nm">南瓜</span><div class="sub">周三晚餐 · 大人炖豆角</div></div></div>
+          </div></div>
+        <div class="grp"><h4><span>肉蛋水产</span><span>2</span></h4>
+          <div class="card" data-list>
+            <div class="item"><span class="box"><svg class="ic s"><use href="#i-check"/></svg></span><div class="grow"><div class="row"><span class="nm">排骨</span><span class="tag reuse">共用</span></div><div class="sub">周三晚餐 · 宝宝清蒸排骨 / 大人炖排骨</div></div></div>
+            <div class="item"><span class="box"><svg class="ic s"><use href="#i-check"/></svg></span><div class="grow"><div class="row"><span class="nm">鸡蛋</span><span class="tag warn">快没了</span></div><div class="sub">周三晚餐 · 鸡蛋饼、鸡蛋汤 · 周四早餐</div></div></div>
+          </div></div>
+        <div class="grp"><h4><span>其他</span><span>2</span></h4>
+          <div class="card" data-list>
+            <div class="item"><span class="box"><svg class="ic s"><use href="#i-check"/></svg></span><div class="grow"><span class="nm">蓝莓</span><div class="sub">周四上午加餐</div></div></div>
+            <div class="item"><span class="box"><svg class="ic s"><use href="#i-check"/></svg></span><div class="grow"><div class="row"><span class="nm">抽纸</span><span class="tag plain">手动添加</span></div></div></div>
+            <div class="item" style="color:var(--c-ink-2);cursor:default"><svg class="ic"><use href="#i-plus"/></svg><span class="sub">临时加一项</span></div>
+          </div></div>
+
+        <div class="grp">
+          <div class="card">
+            <div class="fold" id="fold"><span class="sub" style="color:var(--c-ink)">家里已有 · 已自动过滤 6 项</span><svg class="ic s"><use href="#i-down"/></svg></div>
+            <div class="foldbody" id="foldbody"><div class="divider"></div>
+              <div class="item" style="cursor:default"><div class="grow"><span class="nm" style="color:var(--c-ink-2)">土豆 · 胡萝卜 · 脱皮玉米粒</span><div class="sub">虾仁（冷冻）· 黑芝麻馒头（冷冻）· 姜</div></div><button class="btn sm line">仍要买</button></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="actbar" id="actbar"><span class="sub" style="color:inherit">已买 <b id="doneN">1</b> 项</span><button class="btn sm">同步库存为「有」</button></div>
+    <nav class="tabbar">
+      <a><svg class="ic l"><use href="#i-menu"/></svg>菜单</a><a class="on"><svg class="ic l"><use href="#i-bag"/></svg>买菜</a><a><svg class="ic l"><use href="#i-box"/></svg>库存</a><a><svg class="ic l"><use href="#i-book"/></svg>菜谱</a><a><svg class="ic l"><use href="#i-user"/></svg>我的</a>
+    </nav><div class="home-ind"></div>
+  </div>
+</div>
+
+<!-- ============ 04 库存 ============ -->
+<div class="slot">
+  <div class="cap"><b><i>04</i>库存 · 晚间盘点</b><p>每行右侧就是三档开关，点一下就保存，不进二级页。「快没了」排最前，「用完了」折到最后。顶部两张卡是晚上最常用的两个入口，山姆识图放在标题旁。</p></div>
+  <div class="phone tk-root">
+    <div class="scr">
+      <div class="status"><span>9:41</span><span class="r"><i></i></span></div>
+      <div class="capsule"><span></span></div>
+      <div class="nav"><div class="eyebrow">家庭库存 · 21 样</div><div class="row between mt1"><div class="title">库存</div></div></div>
+      <div class="px mt4">
+        <div class="quick">
+          <div class="card"><svg class="ic" style="color:var(--c-brand)"><use href="#i-list"/></svg><div class="h3 mt2">晚间快速盘点</div><div class="sub">一屏点完 · 约 1 分钟</div></div>
+          <div class="card"><svg class="ic" style="color:var(--c-brand)"><use href="#i-snow"/></svg><div class="h3 mt2">清冰箱推荐</div><div class="sub">先吃掉快没了的 3 样</div></div>
+        </div>
+        <button class="btn line block mt3"><svg class="ic s"><use href="#i-cam"/></svg>拍山姆订单 / 商品，识别入库</button>
+      </div>
+      <div class="px mt5"><div class="cats"><span class="on">全部</span><span>肉蛋水产</span><span>新鲜蔬菜</span><span>水果奶品</span><span>冷冻半成品</span><span>粮油干货</span></div></div>
+      <div class="px mt3"><div class="search"><svg class="ic s"><use href="#i-search"/></svg>搜索食材</div></div>
+      <div class="px">
+        <div class="grp"><h4><span>快没了 · 优先吃掉</span><span>3</span></h4>
+          <div class="card">
+            <div class="stock"><div class="grow"><div class="h3">菠菜</div><div class="sub">新鲜蔬菜 · 今天更新</div></div><div class="tri"><button class="s1">有</button><button class="s2 on">快没了</button><button class="s3">用完了</button></div></div>
+            <div class="stock"><div class="grow"><div class="h3">鸡蛋</div><div class="sub">肉蛋水产 · 昨天</div></div><div class="tri"><button class="s1">有</button><button class="s2 on">快没了</button><button class="s3">用完了</button></div></div>
+            <div class="stock"><div class="grow"><div class="h3">宝宝酱油</div><div class="sub">粮油干货 · 3 天前</div></div><div class="tri"><button class="s1">有</button><button class="s2 on">快没了</button><button class="s3">用完了</button></div></div>
+          </div></div>
+        <div class="grp"><h4><span>有</span><span>15</span></h4>
+          <div class="card">
+            <div class="stock"><div class="grow"><div class="row"><span class="h3">奶香黑芝麻馒头</span></div><div class="sub">冷冻半成品 · 山姆 · 剩 6 个</div></div><div class="tri"><button class="s1 on">有</button><button class="s2">快没了</button><button class="s3">用完了</button></div></div>
+            <div class="stock"><div class="grow"><div class="h3">虾仁</div><div class="sub">冷冻 · 山姆 · 2 天前</div></div><div class="tri"><button class="s1 on">有</button><button class="s2">快没了</button><button class="s3">用完了</button></div></div>
+            <div class="stock"><div class="grow"><div class="h3">胡萝卜</div><div class="sub">新鲜蔬菜 · 2 天前</div></div><div class="tri"><button class="s1 on">有</button><button class="s2">快没了</button><button class="s3">用完了</button></div></div>
+            <div class="stock"><div class="grow"><div class="h3">脱皮玉米粒</div><div class="sub">冷冻 · 山姆 · 5 天前</div></div><div class="tri"><button class="s1 on">有</button><button class="s2">快没了</button><button class="s3">用完了</button></div></div>
+          </div></div>
+        <div class="grp"><div class="card"><div class="fold"><span class="sub">用完了 · 3 项（黄瓜、牛奶…）</span><svg class="ic s"><use href="#i-down"/></svg></div></div></div>
+      </div>
+    </div>
+    <nav class="tabbar">
+      <a><svg class="ic l"><use href="#i-menu"/></svg>菜单</a><a><svg class="ic l"><use href="#i-bag"/></svg>买菜</a><a class="on"><svg class="ic l"><use href="#i-box"/></svg>库存</a><a><svg class="ic l"><use href="#i-book"/></svg>菜谱</a><a><svg class="ic l"><use href="#i-user"/></svg>我的</a>
+    </nav><div class="home-ind"></div>
+  </div>
+</div>
+
+<!-- ============ 05 菜谱详情 ============ -->
+<div class="slot">
+  <div class="cap"><b><i>05</i>菜谱详情 · 成品图承载</b><p>成品图通栏 4:3，内容区用大圆角“盖”上去，像翻开杂志的一页。图右下角写明图片来源，一点就能换成自家拍的。「宝宝处理细节」用陶土浅底单独成框，阿姨一眼能找到。</p></div>
+  <div class="phone tk-root">
+    <div class="scr" style="padding-bottom:110px">
+      <div class="hero43 img" style="background-image:url(https://images.unsplash.com/photo-1544025162-d76694265947?w=800&q=75&auto=format&fit=crop)">
+        <div class="back"><svg class="ic"><use href="#i-left"/></svg></div>
+        <div class="capsule" style="top:50px;background:rgba(255,253,249,.9)"><span></span></div>
+        <div class="src" style="bottom:36px"><svg class="ic s"><use href="#i-cam"/></svg>精选图库 · 换成自家照片</div>
+      </div>
+      <div class="sheet-top px">
+        <div class="eyebrow">宝宝菜 · 适合 12–24 个月</div>
+        <div class="title mt1">清蒸排骨</div>
+        <div class="row mt3" style="gap:6px;flex-wrap:wrap">
+          <span class="tag plain"><svg class="ic s"><use href="#i-clock"/></svg>40 分钟</span><span class="tag plain">蒸</span><span class="tag plain">自家菜谱</span><span class="tag reuse">与大人「炖排骨」共用</span>
+        </div>
+        <div class="row mt3" style="gap:6px"><span class="tag ok"><svg class="ic s"><use href="#i-smile"/></svg>最近 3 次 · 宝宝都爱吃</span></div>
+
+        <div class="babybox mt6">
+          <div class="k">宝宝处理细节</div>
+          <div class="mt2" style="font-size:var(--fs-body);line-height:var(--lh-body)">排骨冷水下锅焯水去浮沫；只放姜片和<b>极少许</b>宝宝酱油；蒸到软烂能脱骨，给宝宝前剔骨撕小块。</div>
+        </div>
+
+        <div class="h2 mt8">食材</div>
+        <div class="mt2">
+          <div class="ing"><span class="h3">排骨 300g</span><span class="tag brand">待买</span></div>
+          <div class="ing"><span class="h3">姜 3 片</span><span class="tag ok">家里有</span></div>
+          <div class="ing"><span class="h3">宝宝酱油 少许</span><span class="tag warn">快没了</span></div>
+        </div>
+
+        <div class="h2 mt8">做法</div>
+        <div class="mt2">
+          <div class="step"><b>1</b><div>排骨冷水下锅，加两片姜，煮开后撇去浮沫，捞出温水洗净。</div></div>
+          <div class="step"><b>2</b><div>排骨放碗里，铺姜片，淋几滴宝宝酱油抓匀，腌 10 分钟。</div></div>
+          <div class="step"><b>3</b><div>水开后上锅中火蒸 35 分钟，筷子能轻松插透即可。</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="bottombar"><button class="btn line"><svg class="ic s"><use href="#i-copy"/></svg>复制做法</button><button class="btn brand grow"><svg class="ic s"><use href="#i-plus"/></svg>加入菜单</button></div>
+  </div>
+</div>
+
+<!-- ============ 06 周回顾 ============ -->
+<div class="slot">
+  <div class="cap"><b><i>06</i>周回顾 · 营养均衡</b><p>先给一个大数字（吃了多少种食材），再用一根分段条看五大类比例，下面逐行写次数和百分比，颜色只做辅助。某类为 0 时用橙色一句话提醒，而不是红色警告。</p></div>
+  <div class="phone tk-root">
+    <div class="scr" style="padding-bottom:100px">
+      <div class="status"><span>9:41</span><span class="r"><i></i></span></div>
+      <div class="capsule"><span></span></div>
+      <div class="nav"><div class="eyebrow">12.15 – 12.21</div><div class="title mt1">周回顾</div></div>
+      <div class="px mt4">
+        <div class="seg"><button class="on">本周</button><button>上周</button><button>选择周</button></div>
+        <div class="card pad mt4">
+          <div class="cap-t" style="letter-spacing:var(--ls-overline)">宝宝本周吃了</div>
+          <div class="row mt2" style="align-items:baseline;gap:6px"><span class="hero-num">26</span><span class="h3">种食材</span><div class="grow"></div><span class="tag ok">较上周 +4</span></div>
+          <div class="wall mt4"><span>排骨</span><span>西兰花</span><span>菠菜</span><span>胡萝卜</span><span>玉米</span><span>黄瓜</span><span>鸡蛋</span><span>牛肉</span><span>鳕鱼</span><span>虾仁</span><span>南瓜</span><span>山药</span><span>番茄</span><span>蓝莓</span><span style="background:none;color:var(--c-ink-2)">+12</span></div>
+        </div>
+
+        <div class="card pad mt3">
+          <div class="row between"><span class="h2">五大类分布</span><span class="cap-t">共 30 次</span></div>
+          <div class="stack mt4">
+            <i style="width:30%;background:var(--c-nutri-red)"></i><i style="width:16.7%;background:var(--c-nutri-sea)"></i><i style="width:26.7%;background:var(--c-nutri-egg)"></i><i style="width:26.6%;background:var(--c-nutri-veg)"></i>
+          </div>
+          <div class="mt3">
+            <div class="nrow"><span class="sub" style="color:var(--c-ink)"><span class="dot" style="background:var(--c-nutri-red)"></span>红肉</span><div class="bar0"><i style="width:30%;background:var(--c-nutri-red)"></i></div><span class="sub" style="text-align:right">9 次 · 30.0%</span></div>
+            <div class="nrow"><span class="sub" style="color:var(--c-ink)"><span class="dot" style="background:var(--c-nutri-white)"></span>白肉</span><div class="bar0"></div><span class="sub" style="text-align:right">0 次 · 0.0%</span></div>
+            <div class="nrow"><span class="sub" style="color:var(--c-ink)"><span class="dot" style="background:var(--c-nutri-sea)"></span>鱼虾</span><div class="bar0"><i style="width:16.7%;background:var(--c-nutri-sea)"></i></div><span class="sub" style="text-align:right">5 次 · 16.7%</span></div>
+            <div class="nrow"><span class="sub" style="color:var(--c-ink)"><span class="dot" style="background:var(--c-nutri-egg)"></span>蛋奶豆</span><div class="bar0"><i style="width:26.7%;background:var(--c-nutri-egg)"></i></div><span class="sub" style="text-align:right">8 次 · 26.7%</span></div>
+            <div class="nrow"><span class="sub" style="color:var(--c-ink)"><span class="dot" style="background:var(--c-nutri-veg)"></span>蔬果</span><div class="bar0"><i style="width:26.6%;background:var(--c-nutri-veg)"></i></div><span class="sub" style="text-align:right">8 次 · 26.6%</span></div>
+          </div>
+          <div class="note-bar mt3" style="background:var(--c-warn-soft);color:var(--c-warn)"><svg class="ic s"><use href="#i-alert"/></svg>本周没安排白肉（鸡鸭），下周会自动补上</div>
+        </div>
+
+        <div class="card pad mt3">
+          <div class="h2">本周最爱</div>
+          <div class="top3 mt3">
+            <div><div class="cap-t" style="letter-spacing:var(--ls-overline)">宝宝</div>
+              <div class="rank"><em>1</em><div class="img thumb s" style="background-image:url(https://images.unsplash.com/photo-1544025162-d76694265947?w=120&q=70&auto=format&fit=crop)"></div><div class="grow"><div class="sub" style="color:var(--c-ink)">清蒸排骨</div><div class="cap-t">爱吃 4 次</div></div></div>
+              <div class="rank"><em>2</em><div class="img thumb s" style="background-image:url(https://images.unsplash.com/photo-1525351484163-7529414344d8?w=120&q=70&auto=format&fit=crop)"></div><div class="grow"><div class="sub" style="color:var(--c-ink)">时蔬鸡蛋饼</div><div class="cap-t">爱吃 3 次</div></div></div>
+              <div class="rank"><em>3</em><div class="img thumb s" style="background-image:url(https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=120&q=70&auto=format&fit=crop)"></div><div class="grow"><div class="sub" style="color:var(--c-ink)">番茄牛肉烩饭</div><div class="cap-t">爱吃 2 次</div></div></div>
+            </div>
+            <div><div class="cap-t" style="letter-spacing:var(--ls-overline)">大人</div>
+              <div class="rank"><em>1</em><div class="img thumb s" style="background-image:url(https://images.unsplash.com/photo-1564834724105-918b73d1b9e0?w=120&q=70&auto=format&fit=crop)"></div><div class="grow"><div class="sub" style="color:var(--c-ink)">西兰花虾仁</div><div class="cap-t">爱吃 3 次</div></div></div>
+              <div class="rank"><em>2</em><div class="img thumb s" style="background-image:url(https://images.unsplash.com/photo-1559847844-5315695dadae?w=120&q=70&auto=format&fit=crop)"></div><div class="grow"><div class="sub" style="color:var(--c-ink)">排骨炖豆角</div><div class="cap-t">爱吃 2 次</div></div></div>
+              <div class="rank"><em>3</em><div class="img thumb s" style="background-image:url(https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?w=120&q=70&auto=format&fit=crop)"></div><div class="grow"><div class="sub" style="color:var(--c-ink)">酸汤肥牛</div><div class="cap-t">爱吃 2 次</div></div></div>
+            </div>
+          </div>
+          <button class="btn line block sm mt3">把最爱加入下周菜单</button>
+        </div>
+      </div>
+    </div>
+    <nav class="tabbar">
+      <a><svg class="ic l"><use href="#i-menu"/></svg>菜单</a><a><svg class="ic l"><use href="#i-bag"/></svg>买菜</a><a><svg class="ic l"><use href="#i-box"/></svg>库存</a><a><svg class="ic l"><use href="#i-book"/></svg>菜谱</a><a class="on"><svg class="ic l"><use href="#i-user"/></svg>我的</a>
+    </nav><div class="home-ind"></div>
+  </div>
+</div>
+
+<!-- ============ 07 长辈大字只读 ============ -->
+<div class="slot">
+  <div class="cap"><b><i>07</i>长辈大字 · 只读视图（阿姨 / 奶奶）</b><p>同一套颜色和宋体标题，只是字号整体放大（正文 18px）、去掉浅灰字、按钮加高到 56px。只剩 3 个 Tab，没有任何修改按钮；做法直接展开写在菜名下面，不用再点进去。</p></div>
+  <div class="phone tk-root mode-elder">
+    <div class="scr" style="padding-bottom:110px">
+      <div class="status"><span>9:41</span><span class="r"><i></i></span></div>
+      <div class="capsule"><span></span></div>
+      <div class="nav"><div class="eyebrow">周三 12 月 17 日</div><div class="h1 mt2">阿姨，今晚做这些</div><div class="mt2"><span class="tag plain">只能查看</span></div></div>
+      <div class="px mt4">
+        <div class="seg"><button>午餐 · 奶奶</button><button class="on">晚餐 · 阿姨</button></div>
+        <div class="card pad mt4">
+          <div class="h2">宝宝饭</div>
+          <div class="bigdish"><div class="h3"><span class="num">1</span>奶香黑芝麻馒头</div><div class="how">冷冻室拿出来，直接上锅蒸热，蒸到松软。</div></div>
+          <div class="bigdish"><div class="h3"><span class="num">2</span>清蒸排骨</div><div class="how">冷水焯水去沫，放姜片和一点点宝宝酱油，蒸到软烂脱骨。</div></div>
+          <div class="bigdish"><div class="h3"><span class="num">3</span>时蔬鸡蛋饼</div><div class="how">菠菜、西兰花焯水切碎；胡萝卜擦丝焯水；加脱皮玉米粒和蛋液、少许面粉，小火煎熟切小块。</div></div>
+          <div class="bigdish"><div class="h3"><span class="num">4</span>黄瓜鸡蛋汤</div><div class="how">黄瓜去皮切薄片煮软，淋蛋液，出锅放一点点盐。</div></div>
+        </div>
+        <div class="banner mt4"><svg class="ic l"><use href="#i-alert"/></svg>大人不用做主食</div>
+        <div class="card pad mt4">
+          <div class="h2">大人饭</div>
+          <div class="bigdish"><div class="h3"><span class="num">1</span>排骨南瓜土豆炖豆角</div></div>
+          <div class="bigdish"><div class="h3"><span class="num">2</span>蒜蓉西兰花炒虾仁</div></div>
+        </div>
+        <div class="card pad mt4" style="background:var(--c-reuse-soft);border:0">
+          <div class="h3" style="color:var(--c-reuse);font-weight:600">小提醒</div>
+          <div class="mt2" style="line-height:1.7">排骨、西兰花宝宝和大人都用，可以一起焯水。<br>馒头和虾仁下午先拿出来解冻。</div>
+        </div>
+        <button class="btn strong block mt5"><svg class="ic l"><use href="#i-copy"/></svg>复制这份菜单</button>
+      </div>
+    </div>
+    <nav class="tabbar">
+      <a class="on"><svg class="ic l"><use href="#i-menu"/></svg>菜单</a><a><svg class="ic l"><use href="#i-bag"/></svg>买菜</a><a><svg class="ic l"><use href="#i-book"/></svg>菜谱</a>
+    </nav><div class="home-ind"></div>
+  </div>
+</div>
+
+<!-- ============ 08 状态规范 ============ -->
+<div class="slot">
+  <div class="cap"><b><i>08</i>加载 · 空 · 断网 · 失败</b><p>每个页面都要有这四种状态。加载用同色系骨架而不是转圈；空状态给一句话加一个按钮；断网时继续显示上次的数据并写明时间；AI 不可用时直接说明已按家里规则排好。</p></div>
+  <div class="phone tk-root">
+    <div class="scr" style="padding-bottom:40px">
+      <div class="status"><span>9:41</span><span class="r"><i></i></span></div>
+      <div class="px">
+        <div class="state-l">加载中 · 骨架屏</div>
+        <div class="card mini"><div class="sk thumb"></div><div class="grow"><div class="sk" style="height:14px;width:60%"></div><div class="sk mt2" style="height:12px;width:36%"></div></div></div>
+        <div class="card mini mt2"><div class="sk thumb"></div><div class="grow"><div class="sk" style="height:14px;width:72%"></div><div class="sk mt2" style="height:12px;width:30%"></div></div></div>
+
+        <div class="state-l">弱网 / 断网</div>
+        <div class="note-bar" style="background:var(--c-bg-sunken);color:var(--c-ink)"><svg class="ic s"><use href="#i-wifi"/></svg><span class="grow">网络不太好，显示的是 10:24 的菜单</span><button class="btn sm ghost" style="color:var(--c-brand)">重试</button></div>
+
+        <div class="state-l">智能排餐降级</div>
+        <div class="note-bar" style="background:var(--c-info-soft);color:var(--c-info)"><svg class="ic s"><use href="#i-spark"/></svg><span class="grow" style="color:var(--c-ink)">智能排餐暂时不可用，已按家里的规则排好，可以照常使用</span></div>
+
+        <div class="state-l">空状态</div>
+        <div class="card empty">
+          <div class="ring"><svg class="ic l"><use href="#i-book"/></svg></div>
+          <div class="h2">这周还没排菜单</div>
+          <div class="sub mt2">排好后，这里会统计宝宝吃了多少种食材</div>
+          <button class="btn brand mt5"><svg class="ic s"><use href="#i-spark"/></svg>一键排一周</button>
+        </div>
+
+        <div class="state-l">操作失败</div>
+        <div class="toast"><svg class="ic s"><use href="#i-alert"/></svg>同步库存没成功，已保留你的勾选，请稍后再试</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<script>
+const THEMES = {
+  clay: { name: 'A · 白瓷暖陶', desc: '像一本放在厨房台面上的美食杂志：宣纸米色的底，白瓷一样的卡片，只有一种陶土红做强调。标题用宋体，正文用系统黑体，大量留白，把视觉重心让给食物照片。', kw: ['杂志感排版','宣纸米 + 白瓷','单一陶土红强调','宋体标题','食物是主角'] },
+  forest: { name: 'B · 深森和风', desc: '更安静、更像精品酒店或日式家居：亚麻灰白底、深森绿做主色、黄铜色点缀。圆角收小一点，几乎不用阴影，整体更沉稳克制，偏“爸爸也愿意天天打开”的气质。', kw: ['Japandi 和风','亚麻 + 深森绿','黄铜点缀','方正克制','无阴影'] }
+};
+document.querySelectorAll('.switch button').forEach(b => b.onclick = () => {
+  const t = b.dataset.theme;
+  document.querySelectorAll('.switch button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.tk-root').forEach(p => p.classList.toggle('theme-forest', t === 'forest'));
+  document.body.classList.toggle('forest', t === 'forest');
+  themeName.textContent = THEMES[t].name; themeDesc.textContent = THEMES[t].desc;
+  themeKw.innerHTML = THEMES[t].kw.map(k => `<span>${k}</span>`).join('');
+});
+if (new URLSearchParams(location.search).get('theme') === 'forest') document.querySelector('.switch [data-theme=forest]').click();
+// 首页 日/周切换
+document.querySelectorAll('#homeSeg button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#homeSeg button').forEach(x => x.classList.toggle('on', x === b));
+  dayView.style.display = b.dataset.v === 'day' ? '' : 'none';
+  weekView.style.display = b.dataset.v === 'week' ? '' : 'none';
+});
+document.querySelectorAll('.week div').forEach(d => d.onclick = () => document.querySelectorAll('.week div').forEach(x => x.classList.toggle('on', x === d)));
+// 买菜 勾选：沉底 + 计数
+function refreshDone() {
+  const n = document.querySelectorAll('[data-list] .item.done').length;
+  doneN.textContent = n; actbar.classList.toggle('hide', n === 0);
+}
+document.querySelectorAll('[data-list] .item').forEach(it => { if (!it.querySelector('.box')) return; it.onclick = () => {
+  it.classList.toggle('done'); const list = it.parentElement;
+  if (it.classList.contains('done')) list.insertBefore(it, list.querySelector('.item:not(.done):not(:has(.box))') || null);
+  else list.insertBefore(it, list.querySelector('.item.done'));
+  refreshDone();
+};});
+fold.onclick = () => { fold.classList.toggle('open'); foldbody.classList.toggle('open'); };
+// 库存 三档
+document.querySelectorAll('.tri').forEach(t => t.querySelectorAll('button').forEach(b => b.onclick = () => t.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b))));
+// 分段控件通用
+document.querySelectorAll('.seg:not(#homeSeg)').forEach(s => s.querySelectorAll('button').forEach(b => b.onclick = () => s.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b))));
+</script>
+</body>
+</html>

@@ -5,9 +5,10 @@
 ## 1. 全局唯一事实来源（Single Source of Truth）
 - **权威产品需求文档（只读禁改）**：`docs/宝宝每日食谱微信小程序产品需求文档V1.0.md`
 - **正式定稿架构方案**：`docs/宝宝每日食谱微信小程序技术架构设计方案V1.1.md`（V1.0 保留作历史评审归档）
+- **正式定稿 UI 视觉规范（A 白瓷暖陶 + 宋体标题）**：`docs/ui/README.md`、`docs/ui/design-tokens.md`、`docs/ui/preview.html`、`docs/ui/tokens/tokens.uni.css`
 - **本轮交付规格与任务 DAG**：`docs/do-2026-0004/spec.yaml`、`docs/do-2026-0004/DAG.md`
 - **架构决策记录**：`adr/ADR-001-architecture-and-cloud-portability.md`
-- **REST API 契约**：`contracts/openapi.yaml`（`v1.0.0`，所有路径、枚举、DTO、状态码与错误码必须 100% 对齐）
+- **REST API 契约**：`contracts/openapi.yaml`（`v1.0.2`，所有路径、枚举、DTO、状态码与错误码必须 100% 对齐；库存状态更新微信端统一走 `PUT /api/v1/inventory/{id}`，后端兼容 `PATCH`）
 - **数据库 Schema 契约**：`contracts/schema.sql`（标准 MySQL 8.0 DDL，后端 Prisma 迁移必须 100% 等价）
 
 ## 2. 安全与防泄密绝对红线
@@ -37,7 +38,12 @@
 ## 5. 前端工程规范 (`frontend/`)
 - **技术栈**：`uni-app`（Vue 3 + TypeScript + Pinia + Vite CLI，**不绑定 HBuilderX**），支持编译 `mp-weixin`（目标 AppID `wx7b5802c75d69d5df`）及 H5 预览与 Vitest 单元/组件测试。
 - **5 大底部 Tab 完整对齐 PRD V1.0**：菜单、买菜、库存、菜谱库、我的与家庭。
-- **D6 长辈大字极简只读视图**：当当前用户在家庭中的角色为 `READONLY` 时，自动隐藏「库存」「我的与家庭」入口与全部写操作按钮，自动切换放大字号（基础正文 ≥ 18px/36rpx、高对比度、简化卡片按钮）的大字极简视图，仅保留查看菜单、做法细节、买菜清单与一键复制转发。
+- **UI 视觉规范（强制落地 A 白瓷暖陶 + 宋体标题）**：
+  - 将 `docs/ui/tokens/tokens.uni.css` 复制到 `frontend/src/styles/tokens.uni.css` 并在 `App.vue` 全局引入；
+  - 每个页面根 `<view>` 必须带 `tk-root`，`READONLY`（长辈大字模式）追加 `mode-elder`；一期不添加 `theme-forest`；
+  - 所有组件与页面样式**仅使用 `var(--xxx)` Token 变量，严禁写裸 `#` 色值与裸 `px`/`rpx` 字号**；
+  - 视觉层次、留白、细线边框、宋体标题、自定义 tabBar、成品图调色（`--img-filter`）与详情页「精选图库 · 换成自家照片 / 自家照片 · 重新拍」胶囊、长辈模式直接展开做法与墨色「大人不用做主食」横幅严格对照 `docs/ui/preview.html` A 方案与 `docs/ui/design-tokens.md`。
+- **D6 长辈大字极简只读视图**：当当前用户在家庭中的角色为 `READONLY` 时，根元素追加 `mode-elder`，底部自定义 tabBar 仅显示 3 项（菜单/买菜/菜谱库），隐藏「库存」「我的与家庭」与全部写操作按钮，做法直接在菜名下方展开，放大按钮至 56px。
 - **D5 成品配图**：一期采用预置精选图库匹配 + 家长拍照/选图自拍覆盖（上传前 `compressImage`），不做 AI 生图；预留异步生图字段显示。
 - **D7 微信定时提醒**：在晚间库存盘点、记反馈、复制转发、一键排餐等高频动作顺手调用 `requestSubscribeMessage` 无感续订（未配置模板 ID 时不报错并优雅降级）。
 - **隐私与弱网**：严格遵循微信按需隐私弹窗（禁止冷启动静默读剪贴板）；当日菜单、做法与买菜清单写入本地缓存支持断网查看与复制；预留 V1.1 底部大白话输入条右侧语音麦克风扩展插槽。

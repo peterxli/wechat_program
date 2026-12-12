@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: 宝宝每日食谱微信小程序 REST API 契约（V1.0 正式定稿）
-  version: 1.0.0
+  version: 1.0.2
   description: |
     交付单 DO-2026-0004 唯一权威字段级 REST API 契约（100% 对齐 PRD V1.0 与 D1–D7 最终拍板）。
     所有响应统一使用 ApiResponseEnvelope 封装（camelCase），多租户强隔离于当前活跃 familyId。
@@ -388,7 +388,11 @@ components:
 
     RecipeUpsertRequest:
       type: object
-      required: [name, targetAudience, mealTypes, ingredients, steps]
+      description: |
+        条件校验规则：
+        - isDraft=false（默认正式菜谱）：必填 ingredients(>=1项且不重名) 与 steps(5-500字)；
+        - isDraft=true（历史菜单待补全草稿）：允许 ingredients=[] 与 steps=""(0-500字)，保存后不参与自动排餐直至补全转正式。
+      required: [name, targetAudience, mealTypes]
       properties:
         name: { type: string, minLength: 1, maxLength: 30 }
         imageUrl: { type: string }
@@ -403,14 +407,14 @@ components:
         cookMinutes: { type: integer, minimum: 1, maximum: 180, default: 20 }
         ingredients:
           type: array
-          minItems: 1
+          default: []
           items:
             type: object
             required: [name]
             properties:
               name: { type: string, minLength: 1, maxLength: 15 }
               amount: { type: string, maxLength: 32 }
-        steps: { type: string, minLength: 5, maxLength: 500 }
+        steps: { type: string, maxLength: 500, default: "" }
         babyPrepNotes: { type: string, maxLength: 200 }
         isDraft: { type: boolean, default: false }
 
@@ -572,26 +576,68 @@ components:
         scope: { type: string, enum: [SINGLE_MEAL, TOMORROW_FULL_DAY, TONIGHT_DINNER_WITH_ADULT] }
         targetMealType: { $ref: '#/components/schemas/MealType', nullable: true }
 
-    FridgeClearOptionDto:
+    FridgeClearMealSlotDto:
       type: object
-      required: [optionId, title, matchedInventory, sharedIngredients, babyRecipes, adultRecipes]
+      required: [mealType, sharedIngredients, babyRecipes, adultRecipes]
       properties:
-        optionId: { type: string }
-        title: { type: string }
-        matchedInventory: { type: array, items: { type: string } }
+        mealType: { $ref: '#/components/schemas/MealType' }
+        adultIncludeStaple: { type: boolean, default: false }
         sharedIngredients: { type: array, items: { type: string } }
         babyRecipes: { type: array, items: { $ref: '#/components/schemas/RecipeDto' } }
         adultRecipes: { type: array, items: { $ref: '#/components/schemas/RecipeDto' } }
 
-    FridgeClearAdoptRequest:
+    FridgeClearOptionDto:
       type: object
-      required: [planDate, mealType, babyRecipeIds]
+      required: [optionId, title, scope, matchedInventory, sharedIngredients, babyRecipes, adultRecipes, mealSlots]
       properties:
-        planDate: { type: string, format: date }
+        optionId: { type: string }
+        title: { type: string }
+        scope: { type: string, enum: [SINGLE_MEAL, TOMORROW_FULL_DAY, TONIGHT_DINNER_WITH_ADULT] }
+        matchedInventory: { type: array, items: { type: string } }
+        sharedIngredients: { type: array, items: { type: string } }
+        babyRecipes: { type: array, items: { $ref: '#/components/schemas/RecipeDto' } }
+        adultRecipes: { type: array, items: { $ref: '#/components/schemas/RecipeDto' } }
+        mealSlots:
+          type: array
+          description: "按餐次映射列表；单餐/今晚晚餐含 1 个 slot，TOMORROW_FULL_DAY 含当日全部 5 餐 slot"
+          items: { $ref: '#/components/schemas/FridgeClearMealSlotDto' }
+
+    FridgeClearAdoptSlotInput:
+      type: object
+      required: [mealType, babyRecipeIds]
+      properties:
         mealType: { $ref: '#/components/schemas/MealType' }
         babyRecipeIds: { type: array, minItems: 1, items: { type: integer } }
         adultRecipeIds: { type: array, items: { type: integer } }
         adultIncludeStaple: { type: boolean }
+
+    FridgeClearAdoptRequest:
+      type: object
+      description: "支持单餐采纳(mealType+babyRecipeIds)或全天多餐原子采纳(mealSlots非空时单事务写入该日全部指定餐次)"
+      required: [planDate]
+      properties:
+        planDate: { type: string, format: date }
+        mealType: { $ref: '#/components/schemas/MealType', nullable: true }
+        babyRecipeIds: { type: array, items: { type: integer } }
+        adultRecipeIds: { type: array, items: { type: integer } }
+        adultIncludeStaple: { type: boolean }
+        mealSlots: { type: array, items: { $ref: '#/components/schemas/FridgeClearAdoptSlotInput' } }
+
+    FridgeClearAdoptResponse:
+      type: object
+      required: [adoptedMeals]
+      properties:
+        adoptedMeals: { type: array, items: { $ref: '#/components/schemas/MealPlanDto' } }
+
+    MenuAddRecipeRequest:
+      type: object
+      description: "周回顾最爱菜一键加入下周菜单，或菜谱详情加入指定日期餐次（原子写入并重算晚餐复用与买菜）"
+      required: [recipeId, planDate, mealType, dinerTarget]
+      properties:
+        recipeId: { type: integer }
+        planDate: { type: string, format: date }
+        mealType: { $ref: '#/components/schemas/MealType' }
+        dinerTarget: { $ref: '#/components/schemas/DinerTarget' }
 
     SwapCandidateDto:
       type: object
@@ -885,6 +931,16 @@ components:
           type: array
           minItems: 1
           items: { type: string, enum: [DAILY_SYNC, WEEKLY_PLAN] }
+
+    AssetBase64UploadRequest:
+      type: object
+      description: "微信云托管 callContainer 与 HTTPS 通用 JSON Base64 上传协议（前端先压缩图片 <=1280px 再编码，解码后上限 10MB）"
+      required: [bizType, filename, contentType, base64Data]
+      properties:
+        bizType: { $ref: '#/components/schemas/AssetBizType' }
+        filename: { type: string, maxLength: 128 }
+        contentType: { type: string, enum: [image/jpeg, image/png, image/webp, image/gif] }
+        base64Data: { type: string, description: "纯 Base64 字符串（可带或不带 data:image/...;base64, 前缀，服务端自动剥离）" }
 
     UploadedAssetDto:
       type: object
@@ -1180,10 +1236,27 @@ paths:
 
   /menus/fridge-clear/adopt:
     post:
-      summary: 采纳清冰箱方案写入指定餐次
+      summary: 采纳清冰箱方案写入指定餐次或全天多餐（单事务原子写入）
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: '#/components/schemas/FridgeClearAdoptRequest' } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/FridgeClearAdoptResponse' } }
+
+  /menus/add-recipe:
+    post:
+      summary: 将指定菜谱加入目标日期与餐次（用于周回顾最爱菜一键「加入下周菜单」）
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/MenuAddRecipeRequest' } } }
       responses:
         "200":
           description: OK
@@ -1408,8 +1481,23 @@ paths:
                     properties: { data: { $ref: '#/components/schemas/InventoryBatchUpsertResponse' } }
 
   /inventory/{id}:
+    put:
+      summary: 极简三档状态一键切换或备注更新（乐观锁；微信小程序 wx.request/callContainer 官方方法白名单推荐方法）
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/InventoryPatchRequest' } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/InventoryItemDto' } }
     patch:
-      summary: 极简三档状态一键切换或备注更新（乐观锁）
+      summary: 极简三档状态一键切换或备注更新（乐观锁；与 PUT 等价，保留向后兼容）
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: '#/components/schemas/InventoryPatchRequest' } } }
@@ -1668,7 +1756,7 @@ paths:
 
   /assets/upload:
     post:
-      summary: 上传图片（家长成品自拍/山姆待识别图/头像，单图 <= 10MB）
+      summary: 上传图片（multipart/form-data，适用于 H5/HTTPS，单图 <= 10MB）
       requestBody:
         required: true
         content:
@@ -1679,6 +1767,23 @@ paths:
               properties:
                 file: { type: string, format: binary }
                 bizType: { $ref: '#/components/schemas/AssetBizType' }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/UploadedAssetDto' } }
+
+  /assets/upload-base64:
+    post:
+      summary: 上传图片（JSON Base64 协议，微信云托管 callContainer 与 HTTPS 双模式 100% 原生兼容，单图 <= 10MB）
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/AssetBase64UploadRequest' } } }
       responses:
         "201":
           description: Created
