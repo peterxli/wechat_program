@@ -271,7 +271,10 @@ export async function scanConflicts(deps: AppDeps, familyId: bigint, today: Date
     const restr = buildRestrictions(deps.dict, { allergens: baby.allergens, banned: baby.banned, hidden: [], adultTaboo: [], ageMonths: 0 });
     for (const d of m.dishes) {
       const snap = d.dishSnapshotJson as unknown as DishSnapshot;
-      const v = evaluateSafety({ name: snap.name, ingredients: snap.ingredients ?? [], supportsHiddenVeg: true, minAgeMonths: 0 }, restr, d.dinerTarget as DinerTarget);
+      // 历史快照无 targetAudience：大人菜若同餐存在同名宝宝菜视为一锅出，否则视为大人专属
+      const targetAudience =
+        snap.targetAudience ?? (d.dinerTarget === 'BABY' ? 'BABY_ONLY' : m.dishes.some((x) => x.dinerTarget === 'BABY' && (x.dishSnapshotJson as unknown as DishSnapshot).name === snap.name) ? 'ONE_POT_BOTH' : 'ADULT_ONLY');
+      const v = evaluateSafety({ name: snap.name, ingredients: snap.ingredients ?? [], supportsHiddenVeg: true, minAgeMonths: 0, targetAudience }, restr, d.dinerTarget as DinerTarget);
       const reasons = v.redlines;
       const prev = Array.isArray(d.conflictReasonsJson) ? (d.conflictReasonsJson as string[]) : [];
       if (JSON.stringify(prev) !== JSON.stringify(reasons)) {

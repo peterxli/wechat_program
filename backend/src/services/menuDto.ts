@@ -45,6 +45,7 @@ export function snapshotOfRow(d: DishRow): DishSnapshot {
     ingredients: Array.isArray(s?.ingredients) ? (s!.ingredients as RecipeIngredientItem[]) : [],
     steps: s?.steps ?? '',
     babyPrepNotes: s?.babyPrepNotes ?? '',
+    targetAudience: s?.targetAudience,
   };
 }
 

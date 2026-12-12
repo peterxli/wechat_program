@@ -182,7 +182,7 @@ describe('多租户隔离与只读角色', () => {
 
   it('邀请：一次性、过期/无效凭证拒绝；已是成员重复加入幂等；仅创建者可调整角色/移除成员', async () => {
     const inv = await A.mom.post('/families/current/invites', { targetRole: 'READONLY', relationLabel: '阿姨' });
-    expect(inv.body.data.sharePath).toContain(inv.body.data.token);
+    expect(inv.body.data.sharePath).toBe(`/pages/onboarding/index?inviteToken=${inv.body.data.token}`);
     const aunt = client(built, uid('aunt'));
     const j = await aunt.post('/families/join', { token: inv.body.data.token });
     expect(j.status).toBe(200);

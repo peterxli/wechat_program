@@ -70,6 +70,11 @@ export function buildRestrictions(
 
 export interface SafetySubject {
   name: string;
+  /**
+   * 菜谱受众。宝宝「绝对不吃」只约束宝宝菜与一锅出菜；大人专属菜（ADULT_ONLY 且按大人餐判定）不受其限制。
+   * 缺省（未知）时按保守口径视为会与宝宝同桌，继续拦截。
+   */
+  targetAudience?: 'BABY_ONLY' | 'ADULT_ONLY' | 'ONE_POT_BOTH';
   ingredients: Array<Pick<RecipeIngredientItem, 'name' | 'stdName'>>;
   supportsHiddenVeg: boolean;
   minAgeMonths: number;
@@ -85,9 +90,15 @@ export interface SafetyVerdict {
   hiddenMatched: string[];
 }
 
+/** 宝宝绝对不吃是否适用：大人专属菜（ADULT_ONLY 且大人餐次）豁免，其余一律适用。 */
+export function bannedApplies(subject: Pick<SafetySubject, 'targetAudience'>, audience: 'BABY' | 'ADULT'): boolean {
+  return !(audience === 'ADULT' && subject.targetAudience === 'ADULT_ONLY');
+}
+
 /**
  * L1/L3 共用的逐食材硬校验。
- * - 过敏原、绝对不吃：宝宝餐与大人餐一律排除（一锅出共用厨具/食材，宁严勿漏）。
+ * - 过敏原：宝宝餐与大人餐一律排除（同桌共用厨具/食材，防交叉污染，宁严勿漏）。
+ * - 宝宝绝对不吃：只约束宝宝菜与一锅出菜（BABY_ONLY / ONE_POT_BOTH / 宝宝餐次）；大人专属菜（ADULT_ONLY 且大人餐次）不受限。
  * - 大人忌口：仅对大人餐生效；月龄与「不太爱吃」规则仅对宝宝餐生效。
  */
 export function evaluateSafety(subject: SafetySubject, r: RestrictionSet, audience: 'BABY' | 'ADULT'): SafetyVerdict {
@@ -97,7 +108,7 @@ export function evaluateSafety(subject: SafetySubject, r: RestrictionSet, audien
   const hit = (rs: Restriction, includeName = true) =>
     subject.ingredients.some((i) => rs.matchIngredient(i)) || (includeName && rs.matchName(subject.name));
   for (const a of r.allergens) if (hit(a)) redlines.push(`过敏原:${a.label}`);
-  for (const b of r.banned) if (hit(b)) redlines.push(`绝对不吃:${b.label}`);
+  if (bannedApplies(subject, audience)) for (const b of r.banned) if (hit(b)) redlines.push(`绝对不吃:${b.label}`);
   if (audience === 'ADULT') {
     for (const t of r.adultTaboo) if (hit(t)) redlines.push(`大人忌口:${t.label}`);
   } else {

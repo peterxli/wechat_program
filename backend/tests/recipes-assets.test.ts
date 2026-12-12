@@ -225,6 +225,18 @@ describe('历史微信菜单粘贴导入（冷启动）', () => {
     expect(planned.some((d: any) => fam.body.data.items.some((f: any) => f.id === d.recipeId))).toBe(true);
   });
 
+  it('解析兜底：「嫩豆腐/豆腐」归一后不产生重复食材项', async () => {
+    const built = await makeApp();
+    const fx = await createFamily(built);
+    const text = ['【宝宝饭】', '1. 嫩豆腐蒸蛋', '- 食材：豆腐、南豆腐、鸡蛋', '- 做法与宝宝细节：嫩豆腐压碎和蛋液拌匀蒸熟'].join('\n');
+    const r = await fx.mom.post('/recipes/parse-history-text', { rawText: text });
+    expect(r.status, r.raw).toBe(200);
+    const std = r.body.data.items[0].ingredients.map((i: any) => i.stdName);
+    expect(std.filter((x: string) => x === '豆腐' || x === '嫩豆腐')).toHaveLength(1);
+    expect(new Set(std).size).toBe(std.length);
+    expect(std).toContain('鸡蛋');
+  });
+
   it('不完整文本：只有菜名 → 标橙「待补全」草稿，不阻塞整段导入；多段/多餐次/A.5 完整版格式；长度校验', async () => {
     const built = await makeApp();
     const fx = await createFamily(built);

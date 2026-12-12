@@ -11,6 +11,8 @@ export interface DishSnapshot {
   ingredients: RecipeIngredientItem[];
   steps: string;
   babyPrepNotes: string;
+  /** 受众快照（D6 冲突扫描据此区分大人专属菜与一锅出菜）；历史快照可能缺失 */
+  targetAudience?: 'BABY_ONLY' | 'ADULT_ONLY' | 'ONE_POT_BOTH';
 }
 
 export function snapshotOf(r: RecipeModel): DishSnapshot {
@@ -28,6 +30,7 @@ export function snapshotOf(r: RecipeModel): DishSnapshot {
     })),
     steps: r.steps,
     babyPrepNotes: r.babyPrepNotes,
+    targetAudience: r.targetAudience,
   };
 }
 

@@ -9,6 +9,7 @@ import {
   type NutritionGroup,
 } from '../constants';
 import { evaluateSafety } from '../safety';
+import { STAPLE_STD } from '../ingredients';
 import { audienceOk, type DishRole, type RecipeModel } from '../recipe';
 import type { PlanContext } from './context';
 import { computeShared, type PlannedDish, type PlannedMeal } from './model';
@@ -181,6 +182,9 @@ function rotateGroups(r: RecipeModel): NutritionGroup[] {
   return [...r.groups];
 }
 
+/** 谷物主食类菜谱（白米饭/清汤面/蛋炒饭等）：只在「大人做主食」时由主食位选入，不占菜位 */
+const isGrainDish = (r: RecipeModel): boolean => [...r.stdSet].some((x) => STAPLE_STD.has(x));
+
 export function planDeterministic(ctx: PlanContext, params: PlanParams): PlannedMeal[] {
   const out: PlannedMeal[] = [];
   const { usage } = params;
@@ -304,7 +308,7 @@ export function planDeterministic(ctx: PlanContext, params: PlanParams): Planned
       for (let i = adult.length > 0 ? 1 : 0; i < slots.length; i++) {
         const bc = babyCore();
         const shared = new Set(computeShared(baby.map(toIng), adult.map(toIng), ctx.dict));
-        const cands = poolA(slots[i]!.roles);
+        const cands = poolA(slots[i]!.roles).filter((r) => !isGrainDish(r));
         const pick = pickBest(cands, date, taken, 'ADULT', 'DINNER', (r) => {
           const hit = r.coreStd.filter((s) => bc.has(s));
           if (hit.length === 0) return 0;
@@ -317,7 +321,7 @@ export function planDeterministic(ctx: PlanContext, params: PlanParams): Planned
       }
       // 4) 大人主食
       if (includeStaple) {
-        const pick = pickBest(poolA(['STAPLE']), date, taken, 'ADULT', 'DINNER');
+        const pick = pickBest(poolA(['STAPLE', 'VEG_EGG', 'SOUP']).filter(isGrainDish), date, taken, 'ADULT', 'DINNER');
         if (pick) {
           adult.push(pick);
           taken.add(pick.id);

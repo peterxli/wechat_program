@@ -182,6 +182,12 @@ const makerOf = (meals: MealType[]): MakerStyle[] => {
   return out;
 };
 
+/** 同一道菜内应视为同一项的标准食材（词典里分列为两条，但解析时不应重复出现） */
+const SAME_ITEM_GROUP = new Map<string, string>([
+  ['豆腐', '豆腐'],
+  ['嫩豆腐', '豆腐'],
+]);
+
 export function buildDrafts(items: RawItem[], deps: ParseDeps, textHasMeal: MealType | null): ParsedDraft[] {
   const merged = new Map<string, { raw: RawItem; who: Set<DinerTarget | null>; explicitMeal: boolean; meals: Set<MealType> }>();
   for (const it of items) {
@@ -207,7 +213,9 @@ export function buildDrafts(items: RawItem[], deps: ParseDeps, textHasMeal: Meal
     const stdList: string[] = [];
     const ings: RecipeIngredientItem[] = [];
     const addStd = (std: string, display?: string) => {
-      if (stdList.includes(std)) return;
+      // 「嫩豆腐/豆腐」等同类标准食材在同一道菜里只保留先出现的一项（显式食材优先）
+      const key = SAME_ITEM_GROUP.get(std) ?? std;
+      if (stdList.some((x) => (SAME_ITEM_GROUP.get(x) ?? x) === key)) return;
       stdList.push(std);
       ings.push(display ? dict.describe(display) : dict.describe(std));
     };

@@ -1,7 +1,7 @@
 # 宝宝每日食谱 · 后端（backend）
 
 Node.js 22 + TypeScript 5 + Fastify 5 + Prisma 7（MySQL 8.0）+ Zod + Vitest。
-100% 对齐 `contracts/openapi.yaml`（v1.0.2 @ a0b14dd，45 条路径）与 `contracts/schema.sql`（16 张表）。
+100% 对齐 `contracts/openapi.yaml`（v1.0.3 @ 959f893，45 条路径）与 `contracts/schema.sql`（16 张表）。
 
 ## 快速开始
 
@@ -14,7 +14,7 @@ docker compose up -d mysql                 # 仓库根目录 docker-compose.yml�
 npm ci
 export DATABASE_URL='mysql://baby_menu:<password>@127.0.0.1:3306/baby_menu'
 npx prisma migrate deploy                   # 迁移 SQL == contracts/schema.sql 原文
-npm run db:seed                             # 幂等：130 食材 / 150 别名 / 精选菜谱（纯平台公共数据）
+npm run db:seed                             # 幂等：131 食材 / 153 别名 / 142 道精选菜谱（含 15 道 6~11 月龄无盐辅食）（纯平台公共数据）
 AUTH_MODE=devMock npm run dev               # 本地联调：X-Dev-OpenId 模拟多账号
 
 # 3. 自检
@@ -35,7 +35,7 @@ npm run type-check && npm test && npm run build
 
 ## 排餐「三层安全三明治」（`src/domain/menu/`）
 
-1. **L1 前置硬过滤**（`safety.ts` + `planner.ts#safePool`）：标准食材 + 同义词 + 类别词（海鲜/坚果/乳制品…）逐食材比对；过敏原、绝对不吃**全餐次**排除，大人忌口排除大人菜，超月龄菜与「不太爱吃」独立主菜排除（仅 `supports_hidden_veg` 菜可藏入并标「已藏入」）。
+1. **L1 前置硬过滤**（`safety.ts` + `planner.ts#safePool`）：标准食材 + 同义词 + 类别词（海鲜/坚果/乳制品…）逐食材比对；过敏原**全餐次**排除（防同桌交叉污染）；宝宝绝对不吃只排除宝宝菜与一锅出菜，不限制大人专属菜；大人忌口排除大人菜，超月龄菜与「不太爱吃」独立主菜排除（仅 `supports_hidden_veg` 菜可藏入并标「已藏入」）。
 2. **L2 编排**：`llmPlanner.ts`（LLM 只能从候选池按 id 选菜，结果严格校验，不合规整体作废）→ 失败/无 Key 降级 `planner.ts` 确定性引擎：快没了 +50 > 有 +25 > 自家库 +20 > 近 30 天爱吃 +15；近 14 天拒吃抑制；3 天不重样；冷冻主食不连续且每周 ≤3 次；五大类 3 天轮换；**晚餐宝宝菜与大人菜至少共享 1 种核心食材**（`sharedIngredients`）。
 3. **L3 后置二次硬校验**（`postValidateMeal`）：对排好的每道菜重新解析别名并逐食材复验，漏网即剔除，并重算 `hiddenMatchedIngredients` / 共用食材。
 

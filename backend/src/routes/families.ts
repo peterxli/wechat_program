@@ -90,7 +90,7 @@ export function registerFamilies(reg: RouteRegistrar, deps: AppDeps) {
       targetRole: b.targetRole,
       relationLabel: b.relationLabel,
       expiresAt: expiresAt.toISOString(),
-      sharePath: `/pages/join/index?token=${token}`,
+      sharePath: `/pages/onboarding/index?inviteToken=${token}`,
     };
   });
 

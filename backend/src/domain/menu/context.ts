@@ -52,7 +52,7 @@ export interface PlanContext {
   feedback: FeedbackStats;
   restrictionsAt(date: DateStr): RestrictionSet;
   /** 带缓存的安全判定 */
-  verdict(recipe: Pick<RecipeModel, 'id' | 'name' | 'ingredients' | 'supportsHiddenVeg' | 'minAgeMonths'>, audience: DinerTarget, date: DateStr): SafetyVerdict;
+  verdict(recipe: Pick<RecipeModel, 'id' | 'name' | 'ingredients' | 'supportsHiddenVeg' | 'minAgeMonths' | 'targetAudience'>, audience: DinerTarget, date: DateStr): SafetyVerdict;
 }
 
 const arrStr = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
@@ -154,7 +154,7 @@ export async function loadPlanContext(deps: AppDeps, familyId: bigint, today: Da
     restrictionsAt,
     verdict(recipe, audience, date) {
       const age = ageInMonths(baby.birthDate, date);
-      const key = `${recipe.id}|${audience}|${age}|${recipe.name}|${recipe.ingredients.length}`;
+      const key = `${recipe.id}|${recipe.targetAudience}|${audience}|${age}|${recipe.name}|${recipe.ingredients.length}`;
       let v = vCache.get(key);
       if (!v) {
         v = evaluateSafety(recipe, restrictionsAt(date), audience);

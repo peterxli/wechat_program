@@ -22,7 +22,7 @@ export interface IngredientRow {
 
 /** 主食类标准食材（计入多样性，不计入五大类营养分布，不作为「核心复用」） */
 export const STAPLE_STD = new Set([
-  '大米', '小米', '糯米', '燕麦', '面粉', '面条', '吐司', '馒头', '藜麦', '奶香黑芝麻馒头', '奶香小花卷',
+  '大米', '小米', '糯米', '燕麦', '面粉', '面条', '吐司', '馒头', '藜麦', '奶香黑芝麻馒头', '奶香小花卷', '高铁米粉',
 ]);
 
 export function cleanName(raw: string): string {

@@ -98,7 +98,7 @@ describe('L2 大模型编排 + L3 后置二次硬校验 + 确定性降级', () =
     for (const d of r.body.data.days) expect(d.meals[4].sharedIngredients.length).toBeGreaterThanOrEqual(1);
   });
 
-  it('L3：对排好的菜逐食材（含别名）复验，命中过敏原/绝对不吃的菜被剔除并重算共用食材', async () => {
+  it('L3：对排好的菜逐食材（含别名）复验，命中过敏原/宝宝绝对不吃的菜被剔除（大人专属菜不受宝宝绝对不吃约束）并重算共用食材', async () => {
     const built = await makeApp();
     const fx = await createFamily(built, { allergens: ['鸡蛋'], bannedIngredients: ['西兰花'] });
     const ctx = await loadPlanContext(built.deps, BigInt(fx.familyId), TODAY);
@@ -112,7 +112,7 @@ describe('L2 大模型编排 + L3 后置二次硬校验 + 确定性降级', () =
     const raw = async (n: string) => toRecipeModel(await built.deps.db.recipe.findFirstOrThrow({ where: { name: n, familyId: null } }), built.deps.dict);
     const pancake = await raw('时蔬鸡蛋饼'); // 含鸡蛋（过敏原）+ 西兰花（拉黑）
     const ribs = await raw('清蒸排骨');
-    const adult = await raw('蒜蓉西兰花炒虾仁'); // 西兰花（拉黑，大人餐同样排除）
+    const adult = await raw('蒜蓉西兰花炒虾仁'); // 大人专属菜含西兰花（宝宝绝对不吃不约束大人专属菜）
     const fish = await raw('清蒸鳕鱼');
     const meal: PlannedMeal = {
       date: TODAY,
@@ -124,14 +124,21 @@ describe('L2 大模型编排 + L3 后置二次硬校验 + 确定性降级', () =
       adult: [{ recipe: adult, target: 'ADULT', hiddenMatched: [] }],
     };
     const { meal: out, removed } = postValidateMeal(ctx, meal);
-    expect(removed.map((r) => r.name).sort()).toEqual(['时蔬鸡蛋饼', '蒜蓉西兰花炒虾仁'].sort());
+    expect(removed.map((r) => r.name)).toEqual(['时蔬鸡蛋饼']);
     expect(removed.find((r) => r.name === '时蔬鸡蛋饼')!.reasons).toEqual(expect.arrayContaining(['过敏原:鸡蛋', '绝对不吃:西兰花']));
     expect(out.baby.map((d) => d.recipe.name)).toEqual(['清蒸排骨', '清蒸鳕鱼']);
-    expect(out.adult).toEqual([]);
-    expect(out.sharedIngredients).toEqual([]);
-    // 别名也被识别：「有机西兰花」「西蓝花」解析为西兰花后同样命中
-    const alias = { ...adult, ingredients: [{ ...adult.ingredients[0]!, name: '有机西蓝花', stdName: '有机西蓝花' }], name: '改名菜' };
+    expect(out.adult.map((d) => d.recipe.name)).toEqual(['蒜蓉西兰花炒虾仁']);
+    // 一锅出菜（ONE_POT_BOTH）出现在大人侧仍受宝宝绝对不吃约束
+    const onePotAdult = { ...adult, targetAudience: 'ONE_POT_BOTH' as const };
+    expect(postValidateMeal(ctx, { ...meal, baby: [], adult: [{ recipe: onePotAdult, target: 'ADULT', hiddenMatched: [] }] }).removed).toHaveLength(1);
+    // 别名也被识别：「有机西兰花」「西蓝花」解析为西兰花后同样命中（宝宝菜/一锅出菜）
+    const alias = { ...onePotAdult, ingredients: [{ ...adult.ingredients[0]!, name: '有机西蓝花', stdName: '有机西蓝花' }], name: '改名菜' };
     expect(postValidateMeal(ctx, { ...meal, baby: [], adult: [{ recipe: alias as any, target: 'ADULT', hiddenMatched: [] }] }).removed).toHaveLength(1);
+    const aliasBaby = { ...adult, targetAudience: 'BABY_ONLY' as const, ingredients: alias.ingredients, name: '改名菜' };
+    expect(postValidateMeal(ctx, { ...meal, baby: [{ recipe: aliasBaby as any, target: 'BABY', hiddenMatched: [] }], adult: [] }).removed).toHaveLength(1);
+    // 过敏原仍覆盖大人专属菜：「鲜鸡蛋」经别名解析为鸡蛋
+    const eggAdult = { ...adult, ingredients: [{ ...adult.ingredients[0]!, name: '鲜鸡蛋', stdName: '鲜鸡蛋' }], name: '大人蛋菜' };
+    expect(postValidateMeal(ctx, { ...meal, baby: [], adult: [{ recipe: eggAdult as any, target: 'ADULT', hiddenMatched: [] }] }).removed).toHaveLength(1);
     void addDays;
   });
 });

@@ -5,18 +5,18 @@ import { createFamily, makeApp, TODAY } from './helpers/app';
 
 const db = createPrisma(process.env.DATABASE_URL!);
 
-const SCENARIOS: Array<{ name: string; body: Record<string, unknown>; forbid: RegExp; adultForbid?: RegExp }> = [
+const SCENARIOS: Array<{ name: string; body: Record<string, unknown>; forbid: RegExp; adultForbid?: RegExp; babyScopedForbid?: boolean }> = [
   { name: '无红线', body: {}, forbid: /^$/ },
   { name: '蛋/奶/海鲜过敏', body: { allergens: ['鸡蛋', '牛奶', '海鲜'] }, forbid: /蛋|奶|酪|乳|虾|鱼|蟹|贝/ },
   { name: '花生坚果+大豆+小麦过敏', body: { allergens: ['坚果', '大豆', '小麦'] }, forbid: /花生|核桃|杏仁|豆腐|豆浆|腐竹|面粉|面条|馒头|吐司|饺|包子|花卷|馄饨/ },
-  { name: '拉黑四种常见蔬菜', body: { bannedIngredients: ['西兰花', '菠菜', '青菜', '胡萝卜'] }, forbid: /西兰花|菠菜|青菜|胡萝卜/ },
+  { name: '拉黑四种常见蔬菜', body: { bannedIngredients: ['西兰花', '菠菜', '青菜', '胡萝卜'] }, forbid: /西兰花|菠菜|青菜|胡萝卜/, babyScopedForbid: true },
   { name: '五种不太爱吃（藏菜）', body: { hiddenIngredients: ['胡萝卜', '菠菜', '西兰花', '香菇', '洋葱'] }, forbid: /^$/ },
   { name: '大人忌口+酸辣+4菜+主食', body: { adultTabooIngredients: ['猪肉', '牛肉'], adultFlavorTags: ['SOUR_SPICY'], adultDishCountRule: '4', adultIncludeStaple: true }, forbid: /^$/, adultForbid: /猪肉|牛肉/ },
   { name: '1 菜 + 1 人', body: { adultDinerCount: 1, adultDishCountRule: '1' }, forbid: /^$/ },
 ];
 
 describe('排餐引擎稳健性：多种红线组合 × 14 天', () => {
-  it.each(SCENARIOS)('$name', async ({ body, forbid, adultForbid }) => {
+  it.each(SCENARIOS)('$name', async ({ body, forbid, adultForbid, babyScopedForbid }) => {
     const built = await makeApp();
     const fx = await createFamily(built, body);
     const r = await fx.mom.post('/menus/generate', { startDate: TODAY, days: 14 });
@@ -28,7 +28,9 @@ describe('排餐引擎稳健性：多种红线组合 × 14 天', () => {
     for (const row of rows) {
       const snap = row.dishSnapshotJson as any;
       const text = snap.name + snap.ingredients.map((i: any) => i.name + i.stdName).join('');
-      if (forbid.source !== '^$') expect(text, snap.name).not.toMatch(forbid);
+      // 宝宝绝对不吃只约束宝宝菜与一锅出菜；大人专属菜（ADULT_ONLY 且大人餐次）不受限（PRD A.1.1）
+      const exempt = babyScopedForbid && row.dinerTarget === 'ADULT' && snap.targetAudience === 'ADULT_ONLY';
+      if (forbid.source !== '^$' && !exempt) expect(text, snap.name).not.toMatch(forbid);
       if (adultForbid && row.dinerTarget === 'ADULT') expect(text, snap.name).not.toMatch(adultForbid);
       for (const h of hidden) {
         if (row.dinerTarget === 'BABY' && snap.ingredients.some((i: any) => i.stdName === h)) {
@@ -65,10 +67,10 @@ describe('排餐引擎稳健性：多种红线组合 × 14 天', () => {
     void addDays;
   });
 
-  it('宝宝月龄不足（8 个月，无任何月龄适配菜谱）→ 422 NO_SAFE_RECIPES，不写入空菜单', async () => {
+  it('宝宝月龄不足（4 个月，无任何月龄适配菜谱）→ 422 NO_SAFE_RECIPES，不写入空菜单', async () => {
     const built = await makeApp();
-    const fx = await createFamily(built, { babyBirthDate: '2026-04-14', seasoningStage: 'NO_SALT' });
-    expect(fx.detail.baby.ageMonths).toBe(8);
+    const fx = await createFamily(built, { babyBirthDate: '2026-08-14', seasoningStage: 'NO_SALT' });
+    expect(fx.detail.baby.ageMonths).toBe(4);
     const r = await fx.mom.post('/menus/generate', { startDate: TODAY, days: 3 });
     expect(r.status).toBe(422);
     expect(r.body.code).toBe('NO_SAFE_RECIPES');
