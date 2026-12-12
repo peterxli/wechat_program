@@ -1,0 +1,23 @@
+# Local secrets & environment variables (NEVER commit)
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# Dependencies & build artifacts
+node_modules/
+dist/
+unpackage/
+coverage/
+*.log
+
+# Local dev runtime data
+backend/uploads/
+*.sqlite
+*.db
+
+# OS & editor files
+.DS_Store
+.vscode/
+.idea/

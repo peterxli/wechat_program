@@ -1,0 +1,1700 @@
+openapi: 3.0.3
+info:
+  title: 宝宝每日食谱微信小程序 REST API 契约（V1.0 正式定稿）
+  version: 1.0.0
+  description: |
+    交付单 DO-2026-0004 唯一权威字段级 REST API 契约（100% 对齐 PRD V1.0 与 D1–D7 最终拍板）。
+    所有响应统一使用 ApiResponseEnvelope 封装（camelCase），多租户强隔离于当前活跃 familyId。
+    鉴权支持 AUTH_MODE 零改造切换：wechatCloudHeader（微信云托管 X-WX-OPENID）| jwt（Bearer JWT）| devMock（仅非生产测试 X-Dev-OpenId）。
+
+servers:
+  - url: /api/v1
+
+security:
+  - BearerAuth: []
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      description: "AUTH_MODE=jwt 时必填；AUTH_MODE=wechatCloudHeader 时由微信云托管网关注入 X-WX-OPENID"
+
+  schemas:
+    # ==================== 1. 全局枚举 ====================
+    FamilyRole:
+      type: string
+      enum: [ADMIN, READONLY]
+
+    SeasoningStage:
+      type: string
+      enum: [NO_SALT, LIGHT_SALT, FAMILY_LIGHT]
+
+    DishCountRule:
+      type: string
+      enum: ["1", "2", "2_3", "3", "4"]
+
+    FlavorTag:
+      type: string
+      enum: [HOME_LIGHT, MILD_SPICY, SOUR_SPICY, BRAISED, WARM_SOUP]
+
+    StorageCategory:
+      type: string
+      enum: [MEAT_EGG_SEAFOOD, FRESH_VEG, FRUIT_DAIRY, FROZEN_SEMI, GRAIN_DRY]
+
+    NutritionGroup:
+      type: string
+      enum: [RED_MEAT, WHITE_MEAT, FISH_SHRIMP, EGG_DAIRY_BEAN, VEG_FRUIT, SEASONING]
+
+    InventoryStatus:
+      type: string
+      enum: [PLENTY, LOW, OUT]
+
+    TargetAudience:
+      type: string
+      enum: [BABY_ONLY, ADULT_ONLY, ONE_POT_BOTH]
+
+    MealType:
+      type: string
+      enum: [BREAKFAST, AM_SNACK, LUNCH, PM_SNACK, DINNER]
+
+    MakerStyle:
+      type: string
+      enum: [COUPLE_QUICK, GRANDMA_HOME, AUNTIE_DINNER]
+
+    DinerTarget:
+      type: string
+      enum: [BABY, ADULT]
+
+    FeedbackRating:
+      type: string
+      enum: [LOVED, NORMAL, REJECTED]
+
+    ImageSource:
+      type: string
+      enum: [CURATED, USER_PHOTO, AI_CACHED]
+
+    PlanSource:
+      type: string
+      enum: [HYBRID_AI, RULE_FALLBACK, FRIDGE_CLEAR, MANUAL]
+
+    GroceryScope:
+      type: string
+      enum: [TOMORROW, NEXT_3_DAYS, THIS_WEEK, CUSTOM]
+
+    AssetBizType:
+      type: string
+      enum: [RECIPE_PHOTO, SAM_ORDER_IMAGE, AVATAR]
+
+    # ==================== 2. 公共封装 ====================
+    FieldErrorItem:
+      type: object
+      required: [field, message]
+      properties:
+        field: { type: string }
+        message: { type: string }
+
+    ApiResponseEnvelope:
+      type: object
+      required: [code, message, requestId]
+      properties:
+        code: { type: string, example: OK }
+        message: { type: string, example: success }
+        fieldErrors:
+          type: array
+          items: { $ref: '#/components/schemas/FieldErrorItem' }
+        requestId: { type: string }
+
+    PageMeta:
+      type: object
+      required: [total, page, pageSize, hasMore]
+      properties:
+        total: { type: integer }
+        page: { type: integer, default: 1 }
+        pageSize: { type: integer, default: 20 }
+        hasMore: { type: boolean }
+
+    HealthStatusDto:
+      type: object
+      required: [status, version, database, authMode, storageMode, aiLlmConfigured, aiVlmConfigured, secCheckEnabled]
+      properties:
+        status: { type: string, example: UP }
+        version: { type: string, example: "1.0.0" }
+        database: { type: string, example: UP }
+        authMode: { type: string, enum: [wechatCloudHeader, jwt, devMock] }
+        storageMode: { type: string, enum: [local, cos] }
+        aiLlmConfigured: { type: boolean }
+        aiVlmConfigured: { type: boolean }
+        secCheckEnabled: { type: boolean }
+
+    # ==================== 3. 认证与家庭空间 ====================
+    WxLoginRequest:
+      type: object
+      required: [code]
+      properties:
+        code: { type: string }
+        nickname: { type: string, maxLength: 64 }
+        avatarUrl: { type: string, maxLength: 512 }
+
+    UserProfileUpdateRequest:
+      type: object
+      properties:
+        nickname: { type: string, minLength: 1, maxLength: 64 }
+        avatarUrl: { type: string, maxLength: 512 }
+
+    FamilyMembershipBrief:
+      type: object
+      required: [familyId, familyName, role, relationLabel]
+      properties:
+        familyId: { type: integer }
+        familyName: { type: string }
+        role: { $ref: '#/components/schemas/FamilyRole' }
+        relationLabel: { type: string }
+
+    CurrentUserDto:
+      type: object
+      required: [id, nickname, avatarUrl, activeFamilyId, activeRole, elderReadonlyMode, hasFamily, families, reminderTemplates]
+      properties:
+        id: { type: integer }
+        nickname: { type: string }
+        avatarUrl: { type: string }
+        activeFamilyId: { type: integer, nullable: true }
+        activeRole: { $ref: '#/components/schemas/FamilyRole', nullable: true }
+        elderReadonlyMode: { type: boolean, description: "D6: READONLY角色自动为true，前端切换大字极简只读视图" }
+        hasFamily: { type: boolean }
+        families:
+          type: array
+          items: { $ref: '#/components/schemas/FamilyMembershipBrief' }
+        reminderTemplates:
+          type: object
+          required: [dailySyncTemplateId, weeklyPlanTemplateId]
+          properties:
+            dailySyncTemplateId: { type: string }
+            weeklyPlanTemplateId: { type: string }
+
+    WxLoginResponse:
+      type: object
+      required: [token, expiresAt, user]
+      properties:
+        token: { type: string }
+        expiresAt: { type: string, format: date-time }
+        user: { $ref: '#/components/schemas/CurrentUserDto' }
+
+    FamilyCreateRequest:
+      type: object
+      required: [babyNickname, babyBirthDate, seasoningStage]
+      properties:
+        familyName: { type: string, maxLength: 32 }
+        creatorRelationLabel: { type: string, default: 妈妈, maxLength: 16 }
+        babyNickname: { type: string, minLength: 1, maxLength: 12 }
+        babyBirthDate: { type: string, format: date }
+        seasoningStage: { $ref: '#/components/schemas/SeasoningStage' }
+        allergens: { type: array, items: { type: string } }
+        bannedIngredients: { type: array, items: { type: string } }
+        hiddenIngredients: { type: array, items: { type: string } }
+        adultDinerCount: { type: integer, minimum: 1, maximum: 8, default: 2 }
+        adultDishCountRule: { $ref: '#/components/schemas/DishCountRule', default: "2_3" }
+        adultIncludeStaple: { type: boolean, default: false }
+        adultFlavorTags: { type: array, items: { $ref: '#/components/schemas/FlavorTag' } }
+        adultTabooIngredients: { type: array, items: { type: string } }
+
+    FamilyMemberDto:
+      type: object
+      required: [id, userId, nickname, avatarUrl, role, relationLabel, isCreator, joinedAt]
+      properties:
+        id: { type: integer }
+        userId: { type: integer }
+        nickname: { type: string }
+        avatarUrl: { type: string }
+        role: { $ref: '#/components/schemas/FamilyRole' }
+        relationLabel: { type: string }
+        isCreator: { type: boolean }
+        joinedAt: { type: string, format: date-time }
+
+    BabyProfileDto:
+      type: object
+      required: [id, nickname, birthDate, ageMonths, ageLabel, seasoningStage, recommendedStage, shouldPromptStageUpgrade, allergens, bannedIngredients, hiddenIngredients]
+      properties:
+        id: { type: integer }
+        nickname: { type: string }
+        birthDate: { type: string, format: date }
+        ageMonths: { type: integer }
+        ageLabel: { type: string, example: "1岁7个月" }
+        seasoningStage: { $ref: '#/components/schemas/SeasoningStage' }
+        recommendedStage: { $ref: '#/components/schemas/SeasoningStage' }
+        shouldPromptStageUpgrade: { type: boolean }
+        allergens: { type: array, items: { type: string } }
+        bannedIngredients: { type: array, items: { type: string } }
+        hiddenIngredients: { type: array, items: { type: string } }
+
+    AdultPreferenceDto:
+      type: object
+      required: [dinerCount, dishCountRule, includeStaple, flavorTags, tabooIngredients]
+      properties:
+        dinerCount: { type: integer, minimum: 1, maximum: 8 }
+        dishCountRule: { $ref: '#/components/schemas/DishCountRule' }
+        includeStaple: { type: boolean }
+        flavorTags: { type: array, items: { $ref: '#/components/schemas/FlavorTag' } }
+        tabooIngredients: { type: array, items: { type: string } }
+
+    FamilySubscriptionDto:
+      type: object
+      required: [planCode, aiQuotaMonthly, maxBabies]
+      properties:
+        planCode: { type: string, enum: [FREE_TRIAL, PRO_FAMILY] }
+        aiQuotaMonthly: { type: integer }
+        maxBabies: { type: integer }
+        expiredAt: { type: string, format: date-time, nullable: true }
+
+    FamilyDetailDto:
+      type: object
+      required: [id, name, myRole, elderReadonlyMode, members, baby, adultPreference, subscription]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        myRole: { $ref: '#/components/schemas/FamilyRole' }
+        elderReadonlyMode: { type: boolean }
+        members: { type: array, items: { $ref: '#/components/schemas/FamilyMemberDto' } }
+        baby: { $ref: '#/components/schemas/BabyProfileDto' }
+        adultPreference: { $ref: '#/components/schemas/AdultPreferenceDto' }
+        subscription: { $ref: '#/components/schemas/FamilySubscriptionDto' }
+
+    FamilyInviteCreateRequest:
+      type: object
+      required: [targetRole, relationLabel]
+      properties:
+        targetRole: { $ref: '#/components/schemas/FamilyRole' }
+        relationLabel: { type: string, maxLength: 16 }
+
+    FamilyInviteDto:
+      type: object
+      required: [token, familyName, targetRole, relationLabel, expiresAt, sharePath]
+      properties:
+        token: { type: string }
+        familyName: { type: string }
+        targetRole: { $ref: '#/components/schemas/FamilyRole' }
+        relationLabel: { type: string }
+        expiresAt: { type: string, format: date-time }
+        sharePath: { type: string }
+
+    FamilyJoinRequest:
+      type: object
+      required: [token]
+      properties:
+        token: { type: string }
+
+    BabyProfileUpdateRequest:
+      type: object
+      required: [nickname, birthDate, seasoningStage, allergens, bannedIngredients, hiddenIngredients]
+      properties:
+        nickname: { type: string, minLength: 1, maxLength: 12 }
+        birthDate: { type: string, format: date }
+        seasoningStage: { $ref: '#/components/schemas/SeasoningStage' }
+        allergens: { type: array, items: { type: string } }
+        bannedIngredients: { type: array, items: { type: string } }
+        hiddenIngredients: { type: array, items: { type: string } }
+
+    ConflictDishDto:
+      type: object
+      required: [dishId, mealPlanId, planDate, mealType, dishName, dinerTarget, conflictReasons]
+      properties:
+        dishId: { type: integer }
+        mealPlanId: { type: integer }
+        planDate: { type: string, format: date }
+        mealType: { $ref: '#/components/schemas/MealType' }
+        dishName: { type: string }
+        dinerTarget: { $ref: '#/components/schemas/DinerTarget' }
+        conflictReasons: { type: array, items: { type: string } }
+
+    BabyProfileUpdateResponse:
+      type: object
+      required: [baby, conflictingDishes]
+      properties:
+        baby: { $ref: '#/components/schemas/BabyProfileDto' }
+        conflictingDishes:
+          type: array
+          description: "D6: 本周未来未吃菜单中命中新过敏原/绝对不吃的冲突菜列表"
+          items: { $ref: '#/components/schemas/ConflictDishDto' }
+
+    ResolveConflictsRequest:
+      type: object
+      properties:
+        dishIds:
+          type: array
+          description: "为空时默认一键替换本周未来全部冲突菜"
+          items: { type: integer }
+
+    ResolveConflictsResponse:
+      type: object
+      required: [replacedCount, replacedDetails]
+      properties:
+        replacedCount: { type: integer }
+        replacedDetails:
+          type: array
+          items:
+            type: object
+            required: [planDate, mealType, oldDishName, newDishName]
+            properties:
+              planDate: { type: string, format: date }
+              mealType: { $ref: '#/components/schemas/MealType' }
+              oldDishName: { type: string }
+              newDishName: { type: string }
+
+    # ==================== 4. 菜谱库与历史菜单导入 ====================
+    RecipeIngredientItem:
+      type: object
+      required: [name, stdName, amount, storageCategory, nutritionGroup]
+      properties:
+        name: { type: string, maxLength: 15 }
+        stdName: { type: string }
+        amount: { type: string, maxLength: 32 }
+        storageCategory: { $ref: '#/components/schemas/StorageCategory' }
+        nutritionGroup: { $ref: '#/components/schemas/NutritionGroup' }
+        inventoryStatus: { $ref: '#/components/schemas/InventoryStatus', nullable: true }
+
+    RecipeDto:
+      type: object
+      required: [id, isFamilyCustom, name, imageUrl, imageSource, targetAudience, mealTypes, makerStyles, flavorTags, minAgeMonths, isFrozenSemi, supportsHiddenVeg, cookMinutes, ingredients, steps, babyPrepNotes, isDraft, babyLovedCount, adultLovedCount, hiddenMatchedIngredients, updatedAt]
+      properties:
+        id: { type: integer }
+        isFamilyCustom: { type: boolean }
+        name: { type: string }
+        imageUrl: { type: string }
+        imageSource: { $ref: '#/components/schemas/ImageSource' }
+        targetAudience: { $ref: '#/components/schemas/TargetAudience' }
+        mealTypes: { type: array, items: { $ref: '#/components/schemas/MealType' } }
+        makerStyles: { type: array, items: { $ref: '#/components/schemas/MakerStyle' } }
+        flavorTags: { type: array, items: { $ref: '#/components/schemas/FlavorTag' } }
+        minAgeMonths: { type: integer }
+        isFrozenSemi: { type: boolean }
+        supportsHiddenVeg: { type: boolean }
+        cookMinutes: { type: integer }
+        ingredients: { type: array, items: { $ref: '#/components/schemas/RecipeIngredientItem' } }
+        steps: { type: string }
+        babyPrepNotes: { type: string }
+        isDraft: { type: boolean }
+        babyLovedCount: { type: integer }
+        adultLovedCount: { type: integer }
+        hiddenMatchedIngredients: { type: array, items: { type: string } }
+        updatedAt: { type: string, format: date-time }
+
+    RecipePageResult:
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          required: [items]
+          properties:
+            items: { type: array, items: { $ref: '#/components/schemas/RecipeDto' } }
+
+    RecipeUpsertRequest:
+      type: object
+      required: [name, targetAudience, mealTypes, ingredients, steps]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 30 }
+        imageUrl: { type: string }
+        imageSource: { $ref: '#/components/schemas/ImageSource', default: CURATED }
+        targetAudience: { $ref: '#/components/schemas/TargetAudience' }
+        mealTypes: { type: array, minItems: 1, items: { $ref: '#/components/schemas/MealType' } }
+        makerStyles: { type: array, items: { $ref: '#/components/schemas/MakerStyle' } }
+        flavorTags: { type: array, items: { $ref: '#/components/schemas/FlavorTag' } }
+        minAgeMonths: { type: integer, minimum: 6, maximum: 72, default: 12 }
+        isFrozenSemi: { type: boolean, default: false }
+        supportsHiddenVeg: { type: boolean, default: false }
+        cookMinutes: { type: integer, minimum: 1, maximum: 180, default: 20 }
+        ingredients:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [name]
+            properties:
+              name: { type: string, minLength: 1, maxLength: 15 }
+              amount: { type: string, maxLength: 32 }
+        steps: { type: string, minLength: 5, maxLength: 500 }
+        babyPrepNotes: { type: string, maxLength: 200 }
+        isDraft: { type: boolean, default: false }
+
+    ImageMatchRequest:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
+        ingredients: { type: array, items: { type: string } }
+
+    ImageMatchResponse:
+      type: object
+      required: [imageUrl, imageSource, matchedKeyword]
+      properties:
+        imageUrl: { type: string }
+        imageSource: { $ref: '#/components/schemas/ImageSource' }
+        matchedKeyword: { type: string }
+
+    ParseHistoryTextRequest:
+      type: object
+      required: [rawText]
+      properties:
+        rawText: { type: string, minLength: 10, maxLength: 3000 }
+
+    ParsedRecipeDraftDto:
+      type: object
+      required: [tempId, name, imageUrl, targetAudience, mealTypes, makerStyles, isFrozenSemi, ingredients, steps, babyPrepNotes, uncertainFields, isIncompleteDraft, duplicateExistingId]
+      properties:
+        tempId: { type: string }
+        name: { type: string }
+        imageUrl: { type: string }
+        targetAudience: { $ref: '#/components/schemas/TargetAudience' }
+        mealTypes: { type: array, items: { $ref: '#/components/schemas/MealType' } }
+        makerStyles: { type: array, items: { $ref: '#/components/schemas/MakerStyle' } }
+        isFrozenSemi: { type: boolean }
+        ingredients: { type: array, items: { $ref: '#/components/schemas/RecipeIngredientItem' } }
+        steps: { type: string }
+        babyPrepNotes: { type: string }
+        uncertainFields: { type: array, items: { type: string } }
+        isIncompleteDraft: { type: boolean }
+        duplicateExistingId: { type: integer, nullable: true }
+
+    ParseHistoryTextResponse:
+      type: object
+      required: [items, aiUsed]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/ParsedRecipeDraftDto' } }
+        aiUsed: { type: boolean }
+
+    BatchImportRecipesRequest:
+      type: object
+      required: [items]
+      properties:
+        conflictStrategy: { type: string, enum: [OVERWRITE, SKIP], default: OVERWRITE }
+        items: { type: array, minItems: 1, items: { $ref: '#/components/schemas/RecipeUpsertRequest' } }
+
+    BatchImportRecipesResponse:
+      type: object
+      required: [importedCount, createdCount, updatedCount, skippedCount, recipes]
+      properties:
+        importedCount: { type: integer }
+        createdCount: { type: integer }
+        updatedCount: { type: integer }
+        skippedCount: { type: integer }
+        recipes: { type: array, items: { $ref: '#/components/schemas/RecipeDto' } }
+
+    # ==================== 5. 菜单、排餐、清冰箱、微调与反馈 ====================
+    DishFeedbackDto:
+      type: object
+      required: [dinerTarget, rating, remark]
+      properties:
+        dinerTarget: { $ref: '#/components/schemas/DinerTarget' }
+        rating: { $ref: '#/components/schemas/FeedbackRating' }
+        remark: { type: string }
+
+    MealPlanDishDto:
+      type: object
+      required: [id, recipeId, dinerTarget, sortOrder, name, imageUrl, isFrozenSemi, supportsHiddenVeg, ingredients, steps, babyPrepNotes, hiddenMatchedIngredients, conflictReasons, inventoryTags, feedback]
+      properties:
+        id: { type: integer }
+        recipeId: { type: integer, nullable: true }
+        dinerTarget: { $ref: '#/components/schemas/DinerTarget' }
+        sortOrder: { type: integer }
+        name: { type: string }
+        imageUrl: { type: string }
+        isFrozenSemi: { type: boolean }
+        supportsHiddenVeg: { type: boolean }
+        ingredients: { type: array, items: { $ref: '#/components/schemas/RecipeIngredientItem' } }
+        steps: { type: string }
+        babyPrepNotes: { type: string }
+        hiddenMatchedIngredients: { type: array, items: { type: string } }
+        conflictReasons: { type: array, items: { type: string } }
+        inventoryTags: { type: array, items: { type: string } }
+        feedback: { $ref: '#/components/schemas/DishFeedbackDto', nullable: true }
+
+    MealPlanDto:
+      type: object
+      required: [id, planDate, mealType, makerLabel, adultIncludeStaple, sharedIngredients, planSource, version, babyDishes, adultDishes, aiDisclaimer]
+      properties:
+        id: { type: integer }
+        planDate: { type: string, format: date }
+        mealType: { $ref: '#/components/schemas/MealType' }
+        makerLabel: { type: string }
+        adultIncludeStaple: { type: boolean }
+        sharedIngredients: { type: array, items: { type: string } }
+        planSource: { $ref: '#/components/schemas/PlanSource' }
+        version: { type: integer }
+        babyDishes: { type: array, items: { $ref: '#/components/schemas/MealPlanDishDto' } }
+        adultDishes: { type: array, items: { $ref: '#/components/schemas/MealPlanDishDto' } }
+        aiDisclaimer: { type: string }
+
+    DayMenuDto:
+      type: object
+      required: [planDate, weekdayLabel, hasPlan, hasConflict, meals]
+      properties:
+        planDate: { type: string, format: date }
+        weekdayLabel: { type: string }
+        hasPlan: { type: boolean }
+        hasConflict: { type: boolean }
+        meals: { type: array, items: { $ref: '#/components/schemas/MealPlanDto' } }
+
+    MenuRangeResponse:
+      type: object
+      required: [startDate, endDate, babyAgeLabel, days, conflictCount, lowReminderQuota]
+      properties:
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+        babyAgeLabel: { type: string }
+        days: { type: array, items: { $ref: '#/components/schemas/DayMenuDto' } }
+        conflictCount: { type: integer }
+        lowReminderQuota: { type: boolean }
+
+    MenuGenerateRequest:
+      type: object
+      required: [startDate, days]
+      properties:
+        startDate: { type: string, format: date }
+        days: { type: integer, minimum: 1, maximum: 14, default: 7 }
+        preferInventory: { type: boolean, default: true }
+        overwriteMode: { type: string, enum: [ASK, FILL_EMPTY, OVERWRITE_ALL], default: ASK }
+        adultDinerCountOverride: { type: integer, nullable: true }
+        adultDishCountRuleOverride: { $ref: '#/components/schemas/DishCountRule', nullable: true }
+        adultIncludeStapleOverride: { type: boolean, nullable: true }
+
+    MenuGenerateResponse:
+      type: object
+      required: [generatedDays, fallbackUsed, message, days]
+      properties:
+        generatedDays: { type: integer }
+        fallbackUsed: { type: boolean }
+        message: { type: string }
+        days: { type: array, items: { $ref: '#/components/schemas/DayMenuDto' } }
+
+    FridgeClearRecommendRequest:
+      type: object
+      required: [ingredientNames, scope]
+      properties:
+        ingredientNames: { type: array, minItems: 1, items: { type: string } }
+        scope: { type: string, enum: [SINGLE_MEAL, TOMORROW_FULL_DAY, TONIGHT_DINNER_WITH_ADULT] }
+        targetMealType: { $ref: '#/components/schemas/MealType', nullable: true }
+
+    FridgeClearOptionDto:
+      type: object
+      required: [optionId, title, matchedInventory, sharedIngredients, babyRecipes, adultRecipes]
+      properties:
+        optionId: { type: string }
+        title: { type: string }
+        matchedInventory: { type: array, items: { type: string } }
+        sharedIngredients: { type: array, items: { type: string } }
+        babyRecipes: { type: array, items: { $ref: '#/components/schemas/RecipeDto' } }
+        adultRecipes: { type: array, items: { $ref: '#/components/schemas/RecipeDto' } }
+
+    FridgeClearAdoptRequest:
+      type: object
+      required: [planDate, mealType, babyRecipeIds]
+      properties:
+        planDate: { type: string, format: date }
+        mealType: { $ref: '#/components/schemas/MealType' }
+        babyRecipeIds: { type: array, minItems: 1, items: { type: integer } }
+        adultRecipeIds: { type: array, items: { type: integer } }
+        adultIncludeStaple: { type: boolean }
+
+    SwapCandidateDto:
+      type: object
+      required: [recipe, reasonTags, preservesOnePot, consumesInventory]
+      properties:
+        recipe: { $ref: '#/components/schemas/RecipeDto' }
+        reasonTags: { type: array, items: { type: string } }
+        preservesOnePot: { type: boolean }
+        consumesInventory: { type: array, items: { type: string } }
+
+    SwapDishRequest:
+      type: object
+      required: [newRecipeId, expectedVersion]
+      properties:
+        newRecipeId: { type: integer }
+        expectedVersion: { type: integer }
+
+    SwapWholeMealRequest:
+      type: object
+      required: [expectedVersion]
+      properties:
+        expectedVersion: { type: integer }
+
+    NlAdjustPreviewRequest:
+      type: object
+      required: [instruction]
+      properties:
+        instruction: { type: string, minLength: 2, maxLength: 200 }
+        contextDate: { type: string, format: date, nullable: true }
+
+    NlAdjustDiffItem:
+      type: object
+      required: [planDate, mealType, beforeSummary, afterSummary, afterMeal, addedGroceries, removedGroceries]
+      properties:
+        planDate: { type: string, format: date }
+        mealType: { $ref: '#/components/schemas/MealType' }
+        beforeSummary: { type: string }
+        afterSummary: { type: string }
+        afterMeal: { $ref: '#/components/schemas/MealPlanDto' }
+        addedGroceries: { type: array, items: { type: string } }
+        removedGroceries: { type: array, items: { type: string } }
+
+    NlAdjustPreviewResponse:
+      type: object
+      required: [previewToken, parsedIntentSummary, fallbackUsed, diffs]
+      properties:
+        previewToken: { type: string }
+        parsedIntentSummary: { type: string }
+        fallbackUsed: { type: boolean }
+        diffs: { type: array, items: { $ref: '#/components/schemas/NlAdjustDiffItem' } }
+
+    NlAdjustApplyRequest:
+      type: object
+      required: [previewToken]
+      properties:
+        previewToken: { type: string }
+
+    ShareTextResponse:
+      type: object
+      required: [recipientLabel, mealType, text]
+      properties:
+        recipientLabel: { type: string }
+        mealType: { type: string }
+        text: { type: string }
+
+    MealFeedbackSaveRequest:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [dishId, dinerTarget, rating]
+            properties:
+              dishId: { type: integer }
+              dinerTarget: { $ref: '#/components/schemas/DinerTarget' }
+              rating: { $ref: '#/components/schemas/FeedbackRating' }
+              remark: { type: string, maxLength: 120 }
+
+    # ==================== 6. 买菜清单与库存 ====================
+    GroceryItemDto:
+      type: object
+      required: [key, name, stdName, category, isManual, manualItemId, isLowStock, sources, checked]
+      properties:
+        key: { type: string }
+        name: { type: string }
+        stdName: { type: string }
+        category: { $ref: '#/components/schemas/StorageCategory' }
+        isManual: { type: boolean }
+        manualItemId: { type: integer, nullable: true }
+        isLowStock: { type: boolean }
+        sources: { type: array, items: { type: string } }
+        checked: { type: boolean }
+
+    GroceryGroupDto:
+      type: object
+      required: [category, categoryLabel, items]
+      properties:
+        category: { $ref: '#/components/schemas/StorageCategory' }
+        categoryLabel: { type: string }
+        items: { type: array, items: { $ref: '#/components/schemas/GroceryItemDto' } }
+
+    GroceryListResponse:
+      type: object
+      required: [startDate, endDate, toBuyCount, inStockCount, toBuyGroups, inStockItems, copyText]
+      properties:
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+        toBuyCount: { type: integer }
+        inStockCount: { type: integer }
+        toBuyGroups: { type: array, items: { $ref: '#/components/schemas/GroceryGroupDto' } }
+        inStockItems: { type: array, items: { $ref: '#/components/schemas/GroceryItemDto' } }
+        copyText: { type: string }
+
+    GroceryManualItemCreateRequest:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 30 }
+        category: { $ref: '#/components/schemas/StorageCategory', default: GRAIN_DRY }
+        isOverride: { type: boolean, default: false }
+
+    GroceryMarkPurchasedRequest:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [stdName, displayName, category]
+            properties:
+              stdName: { type: string }
+              displayName: { type: string }
+              category: { $ref: '#/components/schemas/StorageCategory' }
+              manualItemId: { type: integer, nullable: true }
+
+    GroceryMarkPurchasedResponse:
+      type: object
+      required: [updatedCount]
+      properties:
+        updatedCount: { type: integer }
+
+    InventoryItemDto:
+      type: object
+      required: [id, stdName, displayName, category, status, noteTag, version, updatedAt]
+      properties:
+        id: { type: integer }
+        stdName: { type: string }
+        displayName: { type: string }
+        category: { $ref: '#/components/schemas/StorageCategory' }
+        status: { $ref: '#/components/schemas/InventoryStatus' }
+        noteTag: { type: string }
+        version: { type: integer }
+        updatedAt: { type: string, format: date-time }
+
+    InventoryBatchUpsertRequest:
+      type: object
+      required: [rawNames, category, status]
+      properties:
+        rawNames: { type: string, minLength: 1, maxLength: 300, description: "支持单个或多个（中英文逗号/顿号/空格分隔）" }
+        category: { $ref: '#/components/schemas/StorageCategory' }
+        status: { $ref: '#/components/schemas/InventoryStatus', default: PLENTY }
+        noteTag: { type: string, maxLength: 30 }
+
+    InventoryBatchUpsertResponse:
+      type: object
+      required: [createdCount, updatedCount, items]
+      properties:
+        createdCount: { type: integer }
+        updatedCount: { type: integer }
+        items: { type: array, items: { $ref: '#/components/schemas/InventoryItemDto' } }
+
+    InventoryPatchRequest:
+      type: object
+      required: [expectedVersion]
+      properties:
+        status: { $ref: '#/components/schemas/InventoryStatus' }
+        category: { $ref: '#/components/schemas/StorageCategory' }
+        noteTag: { type: string, maxLength: 30 }
+        expectedVersion: { type: integer }
+
+    RecognizedIngredientCandidateDto:
+      type: object
+      required: [tempId, displayName, stdName, category, isFood, selectedByDefault, rawLabel]
+      properties:
+        tempId: { type: string }
+        displayName: { type: string }
+        stdName: { type: string }
+        category: { $ref: '#/components/schemas/StorageCategory' }
+        isFood: { type: boolean }
+        selectedByDefault: { type: boolean }
+        rawLabel: { type: string }
+
+    InventoryRecognizeImageRequest:
+      type: object
+      required: [imageUrls]
+      properties:
+        imageUrls: { type: array, minItems: 1, maxItems: 5, items: { type: string } }
+
+    InventoryRecognizeImageResponse:
+      type: object
+      required: [candidates, aiUsed, emptyWarning]
+      properties:
+        candidates: { type: array, items: { $ref: '#/components/schemas/RecognizedIngredientCandidateDto' } }
+        aiUsed: { type: boolean }
+        emptyWarning: { type: string, nullable: true }
+
+    InventoryConfirmRecognizedRequest:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [displayName, category]
+            properties:
+              displayName: { type: string, minLength: 1, maxLength: 20 }
+              category: { $ref: '#/components/schemas/StorageCategory' }
+              noteTag: { type: string, maxLength: 30 }
+
+    # ==================== 7. 周回顾、提醒与图片上传 ====================
+    NutritionStatItemDto:
+      type: object
+      required: [group, groupLabel, occurrences, percentage, zeroWarning]
+      properties:
+        group: { $ref: '#/components/schemas/NutritionGroup' }
+        groupLabel: { type: string }
+        occurrences: { type: integer }
+        percentage: { type: number, nullable: true }
+        zeroWarning: { type: string, nullable: true }
+
+    LovedDishRankDto:
+      type: object
+      required: [recipeId, dishName, imageUrl, lovedCount, latestDate]
+      properties:
+        recipeId: { type: integer, nullable: true }
+        dishName: { type: string }
+        imageUrl: { type: string }
+        lovedCount: { type: integer }
+        latestDate: { type: string, format: date }
+
+    WeeklyReviewResponse:
+      type: object
+      required: [weekStartDate, weekEndDate, hasMeals, ingredientDiversityCount, diversityDeltaFromLastWeek, ingredientTags, nutritionStats, babyTop3, adultTop3]
+      properties:
+        weekStartDate: { type: string, format: date }
+        weekEndDate: { type: string, format: date }
+        hasMeals: { type: boolean }
+        ingredientDiversityCount: { type: integer, nullable: true }
+        diversityDeltaFromLastWeek: { type: integer, nullable: true }
+        ingredientTags: { type: array, items: { type: string } }
+        nutritionStats: { type: array, items: { $ref: '#/components/schemas/NutritionStatItemDto' } }
+        babyTop3: { type: array, items: { $ref: '#/components/schemas/LovedDishRankDto' } }
+        adultTop3: { type: array, items: { $ref: '#/components/schemas/LovedDishRankDto' } }
+
+    ReminderSettingsDto:
+      type: object
+      required: [dailyEnabled, dailyTime, dailyQuota, weeklyEnabled, weeklyDayOfWeek, weeklyTime, weeklyQuota, dailyTemplateConfigured, weeklyTemplateConfigured]
+      properties:
+        dailyEnabled: { type: boolean }
+        dailyTime: { type: string, pattern: "^\\d{2}:\\d{2}$" }
+        dailyQuota: { type: integer }
+        weeklyEnabled: { type: boolean }
+        weeklyDayOfWeek: { type: integer, minimum: 1, maximum: 7 }
+        weeklyTime: { type: string, pattern: "^\\d{2}:\\d{2}$" }
+        weeklyQuota: { type: integer }
+        dailyTemplateConfigured: { type: boolean }
+        weeklyTemplateConfigured: { type: boolean }
+
+    ReminderSettingsUpdateRequest:
+      type: object
+      required: [dailyEnabled, dailyTime, weeklyEnabled, weeklyDayOfWeek, weeklyTime]
+      properties:
+        dailyEnabled: { type: boolean }
+        dailyTime: { type: string, pattern: "^\\d{2}:\\d{2}$" }
+        weeklyEnabled: { type: boolean }
+        weeklyDayOfWeek: { type: integer, minimum: 1, maximum: 7 }
+        weeklyTime: { type: string, pattern: "^\\d{2}:\\d{2}$" }
+
+    ReminderSubscribeAckRequest:
+      type: object
+      required: [types]
+      properties:
+        types:
+          type: array
+          minItems: 1
+          items: { type: string, enum: [DAILY_SYNC, WEEKLY_PLAN] }
+
+    UploadedAssetDto:
+      type: object
+      required: [key, url, contentType, fileSize]
+      properties:
+        key: { type: string }
+        url: { type: string }
+        contentType: { type: string }
+        fileSize: { type: integer }
+
+paths:
+  # ==================== 0. 健康与认证 ====================
+  /health:
+    get:
+      summary: 服务健康与运行模式检查（公开）
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/HealthStatusDto' } }
+
+  /auth/wx-login:
+    post:
+      summary: 微信小程序登录（jwt模式用code换取token；wechatCloudHeader模式返回当前身份）
+      security: []
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/WxLoginRequest' } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/WxLoginResponse' } }
+
+  /auth/me:
+    get:
+      summary: 获取当前用户、活跃家庭、角色与长辈大字模式标识
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/CurrentUserDto' } }
+
+  /auth/profile:
+    put:
+      summary: 更新用户昵称与头像
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/UserProfileUpdateRequest' } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/CurrentUserDto' } }
+
+  # ==================== 1. 家庭、成员、宝宝档案与大人偏好 ====================
+  /families:
+    post:
+      summary: 初始化创建家庭共享空间、宝宝档案与大人偏好
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/FamilyCreateRequest' } } }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/FamilyDetailDto' } }
+
+  /families/current:
+    get:
+      summary: 获取当前家庭空间完整信息
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/FamilyDetailDto' } }
+    put:
+      summary: 更新家庭名称
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties: { name: { type: string, minLength: 1, maxLength: 32 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/FamilyDetailDto' } }
+
+  /families/current/invites:
+    post:
+      summary: 生成微信好友邀请卡片凭证（可选配偶共同管理或奶奶/阿姨只读）
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/FamilyInviteCreateRequest' } } }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/FamilyInviteDto' } }
+
+  /families/join:
+    post:
+      summary: 通过邀请凭证加入家庭共享空间
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/FamilyJoinRequest' } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/FamilyDetailDto' } }
+
+  /families/current/members/{memberId}:
+    put:
+      summary: 调整家庭成员角色或称呼
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                role: { $ref: '#/components/schemas/FamilyRole' }
+                relationLabel: { type: string, maxLength: 16 }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/FamilyMemberDto' } }
+    delete:
+      summary: 移除家庭成员（仅创建者）
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: '#/components/schemas/ApiResponseEnvelope' } } }
+
+  /families/current/baby:
+    put:
+      summary: 更新宝宝档案并扫描本周未来未吃冲突菜（D6）
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/BabyProfileUpdateRequest' } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/BabyProfileUpdateResponse' } }
+
+  /families/current/baby/resolve-conflicts:
+    post:
+      summary: 一键替换本周未来未吃菜单中的过敏原/拉黑冲突菜（D6）
+      requestBody:
+        content: { application/json: { schema: { $ref: '#/components/schemas/ResolveConflictsRequest' } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/ResolveConflictsResponse' } }
+
+  /families/current/adult-preference:
+    put:
+      summary: 更新大人晚餐偏好
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/AdultPreferenceDto' } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/AdultPreferenceDto' } }
+
+  # ==================== 2. 菜单（排餐/清冰箱/换一换/大白话/转发/反馈） ====================
+  /menus/range:
+    get:
+      summary: 查询日期区间菜单（周视图/日视图通用）
+      parameters:
+        - { name: startDate, in: query, required: true, schema: { type: string, format: date } }
+        - { name: endDate, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/MenuRangeResponse' } }
+
+  /menus/generate:
+    post:
+      summary: 一键排一周或单日排餐（三层安全三明治 + 晚餐一锅出）
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/MenuGenerateRequest' } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/MenuGenerateResponse' } }
+
+  /menus/fridge-clear/recommend:
+    post:
+      summary: 清冰箱模式：基于选定库存返回 2-3 套方案
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/FridgeClearRecommendRequest' } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { type: array, items: { $ref: '#/components/schemas/FridgeClearOptionDto' } } }
+
+  /menus/fridge-clear/adopt:
+    post:
+      summary: 采纳清冰箱方案写入指定餐次
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/FridgeClearAdoptRequest' } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/MealPlanDto' } }
+
+  /menus/dishes/{dishId}/swap-candidates:
+    get:
+      summary: 单菜「换一换」即时返回 3 道安全候选菜
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { type: array, items: { $ref: '#/components/schemas/SwapCandidateDto' } } }
+
+  /menus/dishes/{dishId}/swap:
+    post:
+      summary: 确认替换单道菜（乐观锁校验）
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/SwapDishRequest' } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/MealPlanDto' } }
+
+  /menus/meals/{mealPlanId}/swap-whole:
+    post:
+      summary: 「换整餐」（乐观锁校验）
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/SwapWholeMealRequest' } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/MealPlanDto' } }
+
+  /menus/nl-adjust/preview:
+    post:
+      summary: 大白话调餐预览（返回改前/改后 Diff 与买菜影响，不落库）
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/NlAdjustPreviewRequest' } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/NlAdjustPreviewResponse' } }
+
+  /menus/nl-adjust/apply:
+    post:
+      summary: 确认应用大白话调餐结果
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/NlAdjustApplyRequest' } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { type: array, items: { $ref: '#/components/schemas/MealPlanDto' } } }
+
+  /menus/meals/{mealPlanId}/share-text:
+    get:
+      summary: 生成附录 A.5 完整版按餐次转发微信文案
+      parameters:
+        - { name: recipientLabel, in: query, schema: { type: string, description: "可选覆盖称呼，如 奶奶/阿姨" } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/ShareTextResponse' } }
+
+  /menus/meals/{mealPlanId}/feedback:
+    put:
+      summary: 保存该餐宝宝与大人双向吃后反馈
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/MealFeedbackSaveRequest' } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/MealPlanDto' } }
+
+  # ==================== 3. 买菜清单 ====================
+  /groceries:
+    get:
+      summary: 获取自动汇总去重与库存过滤后的买菜清单
+      parameters:
+        - { name: scope, in: query, schema: { $ref: '#/components/schemas/GroceryScope', default: TOMORROW } }
+        - { name: startDate, in: query, schema: { type: string, format: date } }
+        - { name: endDate, in: query, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/GroceryListResponse' } }
+
+  /groceries/manual-items:
+    post:
+      summary: 手动临时加一项或将「家里已有」移回待购
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/GroceryManualItemCreateRequest' } } }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/GroceryItemDto' } }
+
+  /groceries/manual-items/{id}:
+    delete:
+      summary: 删除手动待购项
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: '#/components/schemas/ApiResponseEnvelope' } } }
+
+  /groceries/mark-purchased:
+    post:
+      summary: 买菜勾选同步更新家庭库存为「有」
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/GroceryMarkPurchasedRequest' } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/GroceryMarkPurchasedResponse' } }
+
+  # ==================== 4. 家庭库存与山姆识图 ====================
+  /inventory:
+    get:
+      summary: 获取家庭库存列表（快没了优先 → 有倒序 → 用完了沉底）
+      parameters:
+        - { name: category, in: query, schema: { $ref: '#/components/schemas/StorageCategory' } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/InventoryStatus' } }
+        - { name: keyword, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { type: array, items: { $ref: '#/components/schemas/InventoryItemDto' } } }
+
+  /inventory/batch:
+    post:
+      summary: 手动快速批量录入库存（同名自动合并更新）
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/InventoryBatchUpsertRequest' } } }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/InventoryBatchUpsertResponse' } }
+
+  /inventory/{id}:
+    patch:
+      summary: 极简三档状态一键切换或备注更新（乐观锁）
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/InventoryPatchRequest' } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/InventoryItemDto' } }
+    delete:
+      summary: 删除误录库存食材
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: '#/components/schemas/ApiResponseEnvelope' } } }
+
+  /inventory/recognize-image:
+    post:
+      summary: 山姆订单截图/商品图多模态识别提取食材清单
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/InventoryRecognizeImageRequest' } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/InventoryRecognizeImageResponse' } }
+
+  /inventory/confirm-recognized:
+    post:
+      summary: 确认识图结果批量入库（更新为有或新增）
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/InventoryConfirmRecognizedRequest' } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/InventoryBatchUpsertResponse' } }
+
+  # ==================== 5. 菜谱库与历史菜单导入 ====================
+  /recipes:
+    get:
+      summary: 双库浏览（我家菜谱库 / 精选基础库），每页 20 条
+      parameters:
+        - { name: scope, in: query, schema: { type: string, enum: [FAMILY, CURATED], default: FAMILY } }
+        - { name: keyword, in: query, schema: { type: string } }
+        - { name: mealType, in: query, schema: { $ref: '#/components/schemas/MealType' } }
+        - { name: targetAudience, in: query, schema: { $ref: '#/components/schemas/TargetAudience' } }
+        - { name: makerStyle, in: query, schema: { $ref: '#/components/schemas/MakerStyle' } }
+        - { name: lovedBy, in: query, schema: { $ref: '#/components/schemas/DinerTarget' } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, default: 20 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/RecipePageResult' } }
+    post:
+      summary: 新增自家菜谱
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RecipeUpsertRequest' } } }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/RecipeDto' } }
+
+  /recipes/{id}:
+    get:
+      summary: 菜谱详情（含家里当前库存状态与藏菜标）
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/RecipeDto' } }
+    put:
+      summary: 编辑自家菜谱
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RecipeUpsertRequest' } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/RecipeDto' } }
+    delete:
+      summary: 删除自家菜谱（逻辑删除，不影响历史周回顾）
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { $ref: '#/components/schemas/ApiResponseEnvelope' } } }
+
+  /recipes/{id}/copy-to-family:
+    post:
+      summary: 从精选基础库一键加入我家菜谱库
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/RecipeDto' } }
+
+  /recipes/match-image:
+    post:
+      summary: 从平台预置成品图库按菜名/主料匹配参考成品图（D5）
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ImageMatchRequest' } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/ImageMatchResponse' } }
+
+  /recipes/parse-history-text:
+    post:
+      summary: 粘贴历史微信菜单文本解析为结构化菜品草稿（冷启动）
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ParseHistoryTextRequest' } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/ParseHistoryTextResponse' } }
+
+  /recipes/batch-import:
+    post:
+      summary: 批量存入我家菜谱库
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/BatchImportRecipesRequest' } } }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/BatchImportRecipesResponse' } }
+
+  # ==================== 6. 周回顾、提醒与图片上传 ====================
+  /review/weekly:
+    get:
+      summary: 自然周营养均衡回顾与宝宝/大人最爱 TOP3
+      parameters:
+        - { name: weekStartDate, in: query, schema: { type: string, format: date, description: "自然周周一日期，默认本周一" } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/WeeklyReviewResponse' } }
+
+  /reminders/settings:
+    get:
+      summary: 获取微信定时提醒配置与剩余一次性订阅次数
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/ReminderSettingsDto' } }
+    put:
+      summary: 保存提醒开关与时间
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ReminderSettingsUpdateRequest' } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/ReminderSettingsDto' } }
+
+  /reminders/subscribe-ack:
+    post:
+      summary: 记录用户一次订阅消息授权，叠加剩余推送次数 +1（D7）
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ReminderSubscribeAckRequest' } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/ReminderSettingsDto' } }
+
+  /assets/upload:
+    post:
+      summary: 上传图片（家长成品自拍/山姆待识别图/头像，单图 <= 10MB）
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, bizType]
+              properties:
+                file: { type: string, format: binary }
+                bizType: { $ref: '#/components/schemas/AssetBizType' }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/UploadedAssetDto' } }
+
+  /assets/{key}:
+    get:
+      summary: 读取图片资源（公开读，防路径穿越）
+      security: []
+      responses:
+        "200":
+          description: image
+          content: { application/octet-stream: { schema: { type: string, format: binary } } }
