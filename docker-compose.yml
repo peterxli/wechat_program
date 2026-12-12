@@ -1,0 +1,68 @@
+# 本地开发 / 阶段 2 隔离验证：MySQL 8.0 + 后端
+# 端口与口令均可用环境变量覆盖（例如隔离验证：BACKEND_PORT=28080 MYSQL_PORT=23306）。
+# 注意：下列 MySQL 口令默认值仅用于本地开发；任何真实凭据只能通过环境变量或云托管控制台注入，禁止写入仓库。
+name: baby-menu
+
+services:
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-baby_menu_root_local}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-baby_menu}
+      MYSQL_USER: ${MYSQL_USER:-baby_menu}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-baby_menu_local_dev}
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u$$MYSQL_USER -p$$MYSQL_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  backend:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: "8080"
+      # 本地联调默认 devMock（生产环境禁用：NODE_ENV=production 时启动即报错）；云托管用 wechatCloudHeader，自建用 jwt
+      AUTH_MODE: ${AUTH_MODE:-devMock}
+      DATABASE_URL: mysql://${MYSQL_USER:-baby_menu}:${MYSQL_PASSWORD:-baby_menu_local_dev}@mysql:3306/${MYSQL_DATABASE:-baby_menu}
+      STORAGE_MODE: ${STORAGE_MODE:-local}
+      UPLOAD_DIR: /app/uploads
+      PUBLIC_ASSET_BASE_URL: ${PUBLIC_ASSET_BASE_URL:-}
+      WECHAT_APP_ID: ${WECHAT_APP_ID:-}
+      WECHAT_APP_SECRET: ${WECHAT_APP_SECRET:-}
+      JWT_SECRET: ${JWT_SECRET:-}
+      WECHAT_SEC_CHECK_ENABLED: ${WECHAT_SEC_CHECK_ENABLED:-false}
+      WECHAT_SUB_TEMPLATE_DAILY_SYNC: ${WECHAT_SUB_TEMPLATE_DAILY_SYNC:-}
+      WECHAT_SUB_TEMPLATE_WEEKLY_PLAN: ${WECHAT_SUB_TEMPLATE_WEEKLY_PLAN:-}
+      COS_BUCKET: ${COS_BUCKET:-}
+      COS_REGION: ${COS_REGION:-}
+      COS_SECRET_ID: ${COS_SECRET_ID:-}
+      COS_SECRET_KEY: ${COS_SECRET_KEY:-}
+      AI_LLM_BASE_URL: ${AI_LLM_BASE_URL:-}
+      AI_LLM_API_KEY: ${AI_LLM_API_KEY:-}
+      AI_LLM_MODEL: ${AI_LLM_MODEL:-}
+      AI_VLM_BASE_URL: ${AI_VLM_BASE_URL:-}
+      AI_VLM_API_KEY: ${AI_VLM_API_KEY:-}
+      AI_VLM_MODEL: ${AI_VLM_MODEL:-}
+      AI_TIMEOUT_MS: ${AI_TIMEOUT_MS:-12000}
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+    volumes:
+      - uploads-data:/app/uploads
+
+volumes:
+  mysql-data:
+  uploads-data:

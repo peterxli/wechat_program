@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" width="320" height="240" role="img" aria-label="馒头包子">
+<title>馒头包子</title>
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF3D6"/><stop offset="1" stop-color="#F3D9A4"/></linearGradient></defs>
+<rect width="320" height="240" fill="url(#g)"/>
+<ellipse cx="160" cy="112" rx="104" ry="64" fill="#fff" stroke="#ddd" stroke-width="3"/><circle cx="160" cy="108" r="46" fill="#F3D9A4" stroke="#6B4F2A" stroke-width="3"/><circle cx="154.055" cy="97.8588" r="3.5628" fill="#6B4F2A" opacity=".6"/><circle cx="146.59" cy="108.324" r="3.5332" fill="#6B4F2A" opacity=".6"/><circle cx="182.07999999999998" cy="113.0292" r="3.0272" fill="#6B4F2A" opacity=".6"/><circle cx="164.365" cy="97.2684" r="4.466" fill="#6B4F2A" opacity=".6"/><circle cx="164.93" cy="117.1368" r="4.436" fill="#6B4F2A" opacity=".6"/>
+</svg>

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" width="320" height="240" role="img" aria-label="蛋羹蒸蛋">
+<title>蛋羹蒸蛋</title>
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF4C2"/><stop offset="1" stop-color="#F9D96E"/></linearGradient></defs>
+<rect width="320" height="240" fill="url(#g)"/>
+<ellipse cx="160" cy="138" rx="70" ry="10" fill="#00000012"/><path d="M104 70 h112 l-12 66 a12 8 0 0 1 -12 8 h-64 a12 8 0 0 1 -12 -8z" fill="#fff" stroke="#E9A83B" stroke-width="3"/><path d="M110 92 h100 l-8 44 h-84z" fill="#F9D96E" opacity=".8"/><circle cx="140" cy="76" r="9" fill="#E9A83B" opacity=".7"/><circle cx="170" cy="72" r="8" fill="#E9A83B" opacity=".5"/>
+</svg>

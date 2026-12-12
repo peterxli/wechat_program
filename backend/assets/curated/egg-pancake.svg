@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" width="320" height="240" role="img" aria-label="蛋饼">
+<title>蛋饼</title>
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF0B8"/><stop offset="1" stop-color="#F7CF63"/></linearGradient></defs>
+<rect width="320" height="240" fill="url(#g)"/>
+<ellipse cx="160" cy="112" rx="104" ry="64" fill="#fff" stroke="#ddd" stroke-width="3"/><circle cx="160" cy="108" r="46" fill="#F7CF63" stroke="#7BAE4F" stroke-width="3"/><circle cx="143.7" cy="105.9624" r="6.8088" fill="#7BAE4F" opacity=".6"/><circle cx="161.465" cy="122.3892" r="3.5892" fill="#7BAE4F" opacity=".6"/><circle cx="159.36" cy="118.8" r="6.9912" fill="#7BAE4F" opacity=".6"/><circle cx="163.13" cy="105.5448" r="6.6868" fill="#7BAE4F" opacity=".6"/><circle cx="144.195" cy="110.268" r="5.6688" fill="#7BAE4F" opacity=".6"/>
+</svg>

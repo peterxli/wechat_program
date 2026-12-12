@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" width="320" height="240" role="img" aria-label="根茎菜">
+<title>根茎菜</title>
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF0DC"/><stop offset="1" stop-color="#F39C3D"/></linearGradient></defs>
+<rect width="320" height="240" fill="url(#g)"/>
+<ellipse cx="160" cy="112" rx="104" ry="64" fill="#fff" stroke="#ddd" stroke-width="3"/><rect x="88" y="82" width="34" height="46" rx="8" fill="#8A4B0F" transform="rotate(-12 105 105)"/><rect x="116" y="96" width="34" height="46" rx="8" fill="#F39C3D" transform="rotate(-7 133 105)"/><rect x="144" y="82" width="34" height="46" rx="8" fill="#8A4B0F" transform="rotate(-2 161 105)"/><rect x="172" y="96" width="34" height="46" rx="8" fill="#F39C3D" transform="rotate(3 189 105)"/><rect x="200" y="82" width="34" height="46" rx="8" fill="#8A4B0F" transform="rotate(8 217 105)"/><rect x="228" y="96" width="34" height="46" rx="8" fill="#F39C3D" transform="rotate(13 245 105)"/>
+</svg>

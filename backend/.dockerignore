@@ -1,0 +1,13 @@
+node_modules
+dist
+coverage
+uploads
+.env
+.env.*
+*.log
+tests
+scripts
+NOTES.md
+src/generated
+Dockerfile
+.dockerignore

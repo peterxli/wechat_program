@@ -1,0 +1,318 @@
+// 与 contracts/schema.sql（标准 MySQL 8.0，16 张表）100% 等价。
+// 迁移 SQL（prisma/migrations/0001_init/migration.sql）即契约 DDL 原文，Prisma Client 仅作为类型安全访问层。
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model User {
+  id        BigInt   @id @default(autoincrement())
+  openid    String   @unique(map: "openid") @db.VarChar(64)
+  unionid   String?  @db.VarChar(64)
+  nickname  String   @default("家庭成员") @db.VarChar(64)
+  avatarUrl String   @default("") @map("avatar_url") @db.VarChar(512)
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.DateTime(3)
+
+  familiesCreated Family[]       @relation("FamilyCreator")
+  memberships     FamilyMember[]
+  reminders       ReminderSetting[]
+
+  @@map("users")
+}
+
+model Family {
+  id            BigInt   @id @default(autoincrement())
+  name          String   @db.VarChar(64)
+  creatorUserId BigInt   @map("creator_user_id")
+  inviteCode    String   @unique(map: "invite_code") @map("invite_code") @db.VarChar(32)
+  createdAt     DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at") @db.DateTime(3)
+
+  creator          User               @relation("FamilyCreator", fields: [creatorUserId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_families_creator")
+  members          FamilyMember[]
+  invites          FamilyInvite[]
+  babies           Baby[]
+  adultPreference  AdultPreference?
+  inventory        FamilyInventory[]
+  recipes          Recipe[]
+  mealPlans        MealPlan[]
+  mealPlanDishes   MealPlanDish[]
+  feedbacks        MealFeedback[]
+  groceryManual    GroceryManualItem[]
+  reminders        ReminderSetting[]
+  subscription     FamilySubscription?
+
+  @@index([creatorUserId], map: "fk_families_creator")
+  @@map("families")
+}
+
+model FamilyMember {
+  id            BigInt   @id @default(autoincrement())
+  familyId      BigInt   @map("family_id")
+  userId        BigInt   @map("user_id")
+  role          String   @default("ADMIN") @db.VarChar(16)
+  relationLabel String   @default("家人") @map("relation_label") @db.VarChar(32)
+  joinedAt      DateTime @default(now()) @map("joined_at") @db.DateTime(3)
+
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_fm_family")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_fm_user")
+
+  @@unique([familyId, userId], map: "uk_family_user")
+  @@index([userId], map: "idx_fm_user")
+  @@map("family_members")
+}
+
+model FamilyInvite {
+  id            BigInt    @id @default(autoincrement())
+  familyId      BigInt    @map("family_id")
+  token         String    @unique(map: "token") @db.VarChar(64)
+  targetRole    String    @default("ADMIN") @map("target_role") @db.VarChar(16)
+  relationLabel String    @default("配偶") @map("relation_label") @db.VarChar(32)
+  createdBy     BigInt    @map("created_by")
+  expiresAt     DateTime  @map("expires_at") @db.DateTime(3)
+  usedBy        BigInt?   @map("used_by")
+  usedAt        DateTime? @map("used_at") @db.DateTime(3)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_fi_family")
+
+  @@index([familyId], map: "fk_fi_family")
+  @@map("family_invites")
+}
+
+model Baby {
+  id                    BigInt   @id @default(autoincrement())
+  familyId              BigInt   @map("family_id")
+  nickname              String   @db.VarChar(32)
+  birthDate             DateTime @map("birth_date") @db.Date
+  seasoningStage        String   @default("LIGHT_SALT") @map("seasoning_stage") @db.VarChar(24)
+  allergensJson         Json     @map("allergens_json")
+  bannedIngredientsJson Json     @map("banned_ingredients_json")
+  hiddenIngredientsJson Json     @map("hidden_ingredients_json")
+  isPrimary             Boolean  @default(true) @map("is_primary")
+  createdAt             DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt             DateTime @default(now()) @updatedAt @map("updated_at") @db.DateTime(3)
+
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_babies_family")
+
+  @@index([familyId], map: "idx_babies_family")
+  @@map("babies")
+}
+
+model AdultPreference {
+  familyId            BigInt   @id @map("family_id")
+  dinerCount          Int      @default(2) @map("diner_count")
+  dishCountRule       String   @default("2_3") @map("dish_count_rule") @db.VarChar(16)
+  includeStaple       Boolean  @default(false) @map("include_staple")
+  flavorTagsJson      Json     @map("flavor_tags_json")
+  tabooIngredientsJson Json    @map("taboo_ingredients_json")
+  updatedAt           DateTime @default(now()) @updatedAt @map("updated_at") @db.DateTime(3)
+
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_ap_family")
+
+  @@map("adult_preferences")
+}
+
+model Ingredient {
+  id               BigInt  @id @default(autoincrement())
+  stdName          String  @unique(map: "std_name") @map("std_name") @db.VarChar(32)
+  storageCategory  String  @map("storage_category") @db.VarChar(24)
+  nutritionGroup   String  @map("nutrition_group") @db.VarChar(24)
+  isBasicSeasoning Boolean @default(false) @map("is_basic_seasoning")
+  isCoreShared     Boolean @default(false) @map("is_core_shared")
+  defaultFrozen    Boolean @default(false) @map("default_frozen")
+
+  aliases   IngredientAlias[]
+  inventory FamilyInventory[]
+
+  @@map("ingredients")
+}
+
+model IngredientAlias {
+  id           BigInt @id @default(autoincrement())
+  ingredientId BigInt @map("ingredient_id")
+  aliasName    String @unique(map: "alias_name") @map("alias_name") @db.VarChar(64)
+
+  ingredient Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_ia_ing")
+
+  @@index([ingredientId], map: "fk_ia_ing")
+  @@map("ingredient_aliases")
+}
+
+model FamilyInventory {
+  id           BigInt   @id @default(autoincrement())
+  familyId     BigInt   @map("family_id")
+  ingredientId BigInt?  @map("ingredient_id")
+  stdName      String   @map("std_name") @db.VarChar(32)
+  displayName  String   @map("display_name") @db.VarChar(64)
+  category     String   @db.VarChar(24)
+  status       String   @default("PLENTY") @db.VarChar(16)
+  noteTag      String   @default("") @map("note_tag") @db.VarChar(64)
+  version      Int      @default(1)
+  updatedBy    BigInt?  @map("updated_by")
+  createdAt    DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.DateTime(3)
+
+  family     Family      @relation(fields: [familyId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_inv_family")
+  ingredient Ingredient? @relation(fields: [ingredientId], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "fk_inv_ing")
+
+  @@unique([familyId, stdName], map: "uk_inv_family_std")
+  @@index([familyId, status, updatedAt(sort: Desc)], map: "idx_inv_family_status")
+  @@index([ingredientId], map: "fk_inv_ing")
+  @@map("family_inventory")
+}
+
+model Recipe {
+  id                BigInt    @id @default(autoincrement())
+  familyId          BigInt?   @map("family_id")
+  name              String    @db.VarChar(64)
+  imageUrl          String    @default("") @map("image_url") @db.VarChar(512)
+  imageSource       String    @default("CURATED") @map("image_source") @db.VarChar(16)
+  targetAudience    String    @map("target_audience") @db.VarChar(24)
+  mealTypesJson     Json      @map("meal_types_json")
+  makerStylesJson   Json      @map("maker_styles_json")
+  flavorTagsJson    Json      @map("flavor_tags_json")
+  minAgeMonths      Int       @default(12) @map("min_age_months")
+  isFrozenSemi      Boolean   @default(false) @map("is_frozen_semi")
+  supportsHiddenVeg Boolean   @default(false) @map("supports_hidden_veg")
+  cookMinutes       Int       @default(20) @map("cook_minutes")
+  ingredientsJson   Json      @map("ingredients_json")
+  steps             String    @db.Text
+  babyPrepNotes     String    @map("baby_prep_notes") @db.Text
+  isDraft           Boolean   @default(false) @map("is_draft")
+  deletedAt         DateTime? @map("deleted_at") @db.DateTime(3)
+  createdBy         BigInt?   @map("created_by")
+  createdAt         DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.DateTime(3)
+
+  family Family?         @relation(fields: [familyId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_recipes_family")
+  dishes MealPlanDish[]
+
+  @@index([familyId, deletedAt], map: "idx_recipes_family")
+  @@map("recipes")
+}
+
+model MealPlan {
+  id                    BigInt   @id @default(autoincrement())
+  familyId              BigInt   @map("family_id")
+  planDate              DateTime @map("plan_date") @db.Date
+  mealType              String   @map("meal_type") @db.VarChar(16)
+  makerLabel            String   @map("maker_label") @db.VarChar(24)
+  adultIncludeStaple    Boolean  @default(false) @map("adult_include_staple")
+  sharedIngredientsJson Json     @map("shared_ingredients_json")
+  planSource            String   @default("HYBRID_AI") @map("plan_source") @db.VarChar(24)
+  version               Int      @default(1)
+  updatedBy             BigInt?  @map("updated_by")
+  createdAt             DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt             DateTime @default(now()) @updatedAt @map("updated_at") @db.DateTime(3)
+
+  family Family         @relation(fields: [familyId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_meal_family")
+  dishes MealPlanDish[]
+
+  @@unique([familyId, planDate, mealType], map: "uk_meal_family_date_type")
+  @@index([familyId, planDate], map: "idx_meal_family_date")
+  @@map("meal_plans")
+}
+
+model MealPlanDish {
+  id                  BigInt   @id @default(autoincrement())
+  familyId            BigInt   @map("family_id")
+  mealPlanId          BigInt   @map("meal_plan_id")
+  recipeId            BigInt?  @map("recipe_id")
+  dinerTarget         String   @map("diner_target") @db.VarChar(16)
+  sortOrder           Int      @default(0) @map("sort_order")
+  dishSnapshotJson    Json     @map("dish_snapshot_json")
+  hiddenMatchedJson   Json     @map("hidden_matched_json")
+  conflictReasonsJson Json     @map("conflict_reasons_json")
+  createdAt           DateTime @default(now()) @map("created_at") @db.DateTime(3)
+
+  family    Family         @relation(fields: [familyId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_mpd_family")
+  plan      MealPlan       @relation(fields: [mealPlanId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_mpd_plan")
+  recipe    Recipe?        @relation(fields: [recipeId], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "fk_mpd_recipe")
+  feedbacks MealFeedback[]
+
+  @@index([mealPlanId], map: "idx_mpd_plan")
+  @@index([familyId, recipeId], map: "idx_mpd_family_recipe")
+  @@index([recipeId], map: "fk_mpd_recipe")
+  @@map("meal_plan_dishes")
+}
+
+model MealFeedback {
+  id             BigInt   @id @default(autoincrement())
+  familyId       BigInt   @map("family_id")
+  mealPlanDishId BigInt   @map("meal_plan_dish_id")
+  recipeId       BigInt?  @map("recipe_id")
+  dishName       String   @map("dish_name") @db.VarChar(64)
+  dinerTarget    String   @map("diner_target") @db.VarChar(16)
+  rating         String   @db.VarChar(16)
+  remark         String   @default("") @db.VarChar(120)
+  createdBy      BigInt   @map("created_by")
+  createdAt      DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.DateTime(3)
+
+  family Family       @relation(fields: [familyId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_fb_family")
+  dish   MealPlanDish @relation(fields: [mealPlanDishId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_fb_dish")
+
+  @@unique([mealPlanDishId, dinerTarget], map: "uk_fb_dish_target")
+  @@index([familyId, createdAt(sort: Desc)], map: "idx_fb_family_time")
+  @@map("meal_feedbacks")
+}
+
+model GroceryManualItem {
+  id         BigInt   @id @default(autoincrement())
+  familyId   BigInt   @map("family_id")
+  name       String   @db.VarChar(64)
+  category   String   @default("GRAIN_DRY") @db.VarChar(24)
+  isOverride Boolean  @default(false) @map("is_override")
+  checked    Boolean  @default(false)
+  createdBy  BigInt   @map("created_by")
+  createdAt  DateTime @default(now()) @map("created_at") @db.DateTime(3)
+
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_gmi_family")
+
+  @@index([familyId], map: "idx_gmi_family")
+  @@map("grocery_manual_items")
+}
+
+model ReminderSetting {
+  id                 BigInt    @id @default(autoincrement())
+  familyId           BigInt    @map("family_id")
+  userId             BigInt    @map("user_id")
+  dailyEnabled       Boolean   @default(true) @map("daily_enabled")
+  dailyTime          String    @default("20:30") @map("daily_time") @db.VarChar(5)
+  dailyQuota         Int       @default(0) @map("daily_quota")
+  weeklyEnabled      Boolean   @default(true) @map("weekly_enabled")
+  weeklyDayOfWeek    Int       @default(7) @map("weekly_day_of_week")
+  weeklyTime         String    @default("19:00") @map("weekly_time") @db.VarChar(5)
+  weeklyQuota        Int       @default(0) @map("weekly_quota")
+  lastDailySentDate  DateTime? @map("last_daily_sent_date") @db.Date
+  lastWeeklySentDate DateTime? @map("last_weekly_sent_date") @db.Date
+  updatedAt          DateTime  @default(now()) @updatedAt @map("updated_at") @db.DateTime(3)
+
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_rem_family")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_rem_user")
+
+  @@unique([familyId, userId], map: "uk_rem_family_user")
+  @@index([userId], map: "fk_rem_user")
+  @@map("reminder_settings")
+}
+
+model FamilySubscription {
+  familyId        BigInt    @id @map("family_id")
+  planCode        String    @default("FREE_TRIAL") @map("plan_code") @db.VarChar(32)
+  aiQuotaMonthly  Int       @default(9999) @map("ai_quota_monthly")
+  maxBabies       Int       @default(3) @map("max_babies")
+  expiredAt       DateTime? @map("expired_at") @db.DateTime(3)
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.DateTime(3)
+
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_sub_family")
+
+  @@map("family_subscriptions")
+}

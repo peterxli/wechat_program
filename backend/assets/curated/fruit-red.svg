@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" width="320" height="240" role="img" aria-label="红色水果">
+<title>红色水果</title>
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE4E1"/><stop offset="1" stop-color="#E5484D"/></linearGradient></defs>
+<rect width="320" height="240" fill="url(#g)"/>
+<ellipse cx="160" cy="116" rx="100" ry="60" fill="#fff" stroke="#ddd" stroke-width="3"/><circle cx="130" cy="108" r="34" fill="#E5484D"/><circle cx="196" cy="112" r="30" fill="#E5484D" opacity=".85"/><path d="M130 76 q10 -18 28 -16 q-6 16 -28 16z" fill="#5E9C3C"/><path d="M196 84 q8 -16 24 -14 q-4 14 -24 14z" fill="#5E9C3C"/>
+</svg>

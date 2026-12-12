@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" width="320" height="240" role="img" aria-label="清汤">
+<title>清汤</title>
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#EAF7F0"/><stop offset="1" stop-color="#B7E2CB"/></linearGradient></defs>
+<rect width="320" height="240" fill="url(#g)"/>
+<ellipse cx="160" cy="130" rx="86" ry="14" fill="#00000012"/><path d="M74 92 h172 a86 62 0 0 1 -172 0z" fill="#fff" stroke="#4E9F7B" stroke-width="3"/><ellipse cx="160" cy="92" rx="86" ry="14" fill="#B7E2CB" stroke="#4E9F7B" stroke-width="3"/><circle cx="135.64" cy="92.0464" r="7.88" fill="#4E9F7B" opacity=".55"/><circle cx="191.39999999999998" cy="94.1072" r="4.2935" fill="#4E9F7B" opacity=".55"/><circle cx="204.16" cy="92.532" r="7.746" fill="#4E9F7B" opacity=".55"/><circle cx="203.36" cy="94.3296" r="8.560500000000001" fill="#4E9F7B" opacity=".55"/><circle cx="114.32" cy="93.6016" r="5.1305" fill="#4E9F7B" opacity=".55"/><circle cx="163.69" cy="91.344" r="7.5954999999999995" fill="#4E9F7B" opacity=".55"/><circle cx="183.5" cy="90.6584" r="7.1225000000000005" fill="#4E9F7B" opacity=".55"/><path d="M130 70 q-8 -14 0 -26 M165 68 q-8 -14 0 -26 M200 70 q-8 -14 0 -26" stroke="#bbb" stroke-width="3" fill="none" stroke-linecap="round"/>
+</svg>
