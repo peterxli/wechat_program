@@ -1,0 +1,45 @@
+{
+  "name": "baby-menu-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "宝宝每日食谱微信小程序后端（Fastify + Prisma + MySQL 8.0）",
+  "main": "dist/src/server.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "node dist/src/server.js",
+    "build": "prisma generate && tsc -p tsconfig.build.json",
+    "type-check": "prisma generate && tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "prisma:generate": "prisma generate",
+    "db:migrate": "prisma migrate deploy",
+    "db:seed": "tsx prisma/seed.ts",
+    "assets:gen": "tsx scripts/generate-curated-assets.ts",
+    "test:db:up": "bash scripts/test-db.sh up",
+    "test:db:down": "bash scripts/test-db.sh down"
+  },
+  "dependencies": {
+    "@fastify/cors": "^11.0.0",
+    "@fastify/multipart": "^9.0.0",
+    "@prisma/adapter-mariadb": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "fastify": "^5.2.0",
+    "prisma": "^7.10.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "tsx": "^4.19.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12",
+    "yaml": "^2.7.0"
+  },
+  "overrides": {
+    "effect": "3.22.6"
+  },
+  "scripts/test:db:down": "x"
+}

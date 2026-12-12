@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" width="320" height="240" role="img" aria-label="大人菜">
+<title>大人菜</title>
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#EEF2FF"/><stop offset="1" stop-color="#C7D2FE"/></linearGradient></defs>
+<rect width="320" height="240" fill="url(#g)"/>
+<ellipse cx="160" cy="112" rx="104" ry="64" fill="#fff" stroke="#ddd" stroke-width="3"/><circle cx="160" cy="108" r="46" fill="#C7D2FE" stroke="#4F46E5" stroke-width="3"/><circle cx="173.155" cy="123.3612" r="4.3264" fill="#4F46E5" opacity=".6"/><circle cx="181.6" cy="93.6792" r="5.400399999999999" fill="#4F46E5" opacity=".6"/><circle cx="179.845" cy="117.828" r="5.586399999999999" fill="#4F46E5" opacity=".6"/><circle cx="183.04" cy="119.4768" r="4.9228000000000005" fill="#4F46E5" opacity=".6"/><circle cx="177.79" cy="97.2576" r="3.3896" fill="#4F46E5" opacity=".6"/>
+</svg>

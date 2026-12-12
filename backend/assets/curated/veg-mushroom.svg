@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" width="320" height="240" role="img" aria-label="菌菇">
+<title>菌菇</title>
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F6EEE6"/><stop offset="1" stop-color="#B08968"/></linearGradient></defs>
+<rect width="320" height="240" fill="url(#g)"/>
+<ellipse cx="160" cy="112" rx="104" ry="64" fill="#fff" stroke="#ddd" stroke-width="3"/><circle cx="160" cy="108" r="46" fill="#B08968" stroke="#5A3E2B" stroke-width="3"/><circle cx="179.75" cy="113.6232" r="6.866" fill="#5A3E2B" opacity=".6"/><circle cx="179.04" cy="99.612" r="4.786" fill="#5A3E2B" opacity=".6"/><circle cx="167.525" cy="90.4896" r="6.7964" fill="#5A3E2B" opacity=".6"/><circle cx="147.2" cy="124.85159999999999" r="3.5612" fill="#5A3E2B" opacity=".6"/><circle cx="136.17" cy="120.6072" r="3.5016" fill="#5A3E2B" opacity=".6"/>
+</svg>
