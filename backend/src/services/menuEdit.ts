@@ -347,3 +347,73 @@ export async function resolveConflicts(deps: AppDeps, fam: FamilyCtx, dishIds: n
 }
 
 export { snapshotOf };
+
+/**
+ * 将指定菜谱加入目标日期餐次（周回顾最爱菜「加入下周菜单」/ 菜谱详情加入）。
+ * 单事务：餐次不存在则初始化；同一菜已在该餐同一对象下则幂等返回；晚餐重算 sharedIngredients。
+ */
+export async function addRecipeToMeal(
+  deps: AppDeps,
+  fam: FamilyCtx,
+  input: { recipeId: number; planDate: DateStr; mealType: MealType; dinerTarget: DinerTarget },
+  today: DateStr,
+) {
+  if (Number.isNaN(Date.parse(`${input.planDate}T00:00:00Z`)) || new Date(`${input.planDate}T00:00:00Z`).toISOString().slice(0, 10) !== input.planDate) {
+    throw E.validation('日期格式应为 YYYY-MM-DD', [{ field: 'planDate', message: '日期格式应为 YYYY-MM-DD' }]);
+  }
+  if (input.dinerTarget === 'ADULT' && input.mealType !== 'DINNER') {
+    throw E.validation('大人菜仅可加入晚餐', [{ field: 'dinerTarget', message: '大人菜仅可加入晚餐' }]);
+  }
+  const raw = await deps.db.recipe.findFirst({ where: { id: BigInt(input.recipeId), deletedAt: null } });
+  if (!raw) throw E.notFound('菜谱不存在');
+  if (raw.familyId !== null && raw.familyId !== fam.familyId) throw E.forbiddenFamily();
+  if (raw.isDraft) throw E.bad('RECIPE_DRAFT', '该菜谱是待补全草稿，补全后才能加入菜单');
+  const ctx = await loadPlanContext(deps, fam.familyId, today);
+  const recipe = ctx.recipeById.get(input.recipeId)!;
+  if (!audienceOk(recipe, input.dinerTarget)) throw E.bad('RECIPE_NOT_APPLICABLE', `「${recipe.name}」不适用于${input.dinerTarget === 'BABY' ? '宝宝' : '大人'}`);
+  const v = ctx.verdict(recipe, input.dinerTarget, input.planDate);
+  if (!v.ok) throw E.bad('RECIPE_REDLINE', `「${recipe.name}」命中宝宝饮食红线或月龄限制：${[...v.redlines, ...v.blockers].join('、')}`, 422);
+
+  const { MAKER_LABEL } = await import('../domain/constants');
+  const key = { familyId_planDate_mealType: { familyId: fam.familyId, planDate: toDbDate(input.planDate), mealType: input.mealType } };
+  // 餐次初始化用 INSERT IGNORE（幂等、并发安全）；真正的写入在行锁保护的事务内串行完成
+  const init = await deps.db.mealPlan.createMany({
+    data: [
+      {
+        familyId: fam.familyId,
+        planDate: toDbDate(input.planDate),
+        mealType: input.mealType,
+        makerLabel: MAKER_LABEL[input.mealType],
+        adultIncludeStaple: input.mealType === 'DINNER' ? ctx.adult.includeStaple : false,
+        sharedIngredientsJson: [],
+        planSource: 'MANUAL',
+        updatedBy: fam.userId,
+      },
+    ],
+    skipDuplicates: true,
+  });
+  const created = init.count > 0;
+  const planId = await deps.db.$transaction(async (tx) => {
+    const found = await tx.mealPlan.findUniqueOrThrow({ where: key, select: { id: true } });
+    await tx.$queryRaw`SELECT id FROM meal_plans WHERE id = ${found.id} FOR UPDATE`;
+    const plan = await tx.mealPlan.findUniqueOrThrow({ where: key });
+    if (!created) {
+      const dup = await tx.mealPlanDish.findFirst({ where: { mealPlanId: plan.id, recipeId: BigInt(input.recipeId), dinerTarget: input.dinerTarget }, select: { id: true } });
+      if (dup) return plan.id; // 幂等：已在该餐
+      await tx.mealPlan.update({ where: { id: plan.id }, data: { version: { increment: 1 }, planSource: 'MANUAL', updatedBy: fam.userId } });
+    }
+    const last = await tx.mealPlanDish.findFirst({ where: { mealPlanId: plan.id, dinerTarget: input.dinerTarget }, orderBy: { sortOrder: 'desc' }, select: { sortOrder: true } });
+    await tx.mealPlanDish.create({
+      data: dishCreateData(fam.familyId, plan.id, { recipe, target: input.dinerTarget, hiddenMatched: input.dinerTarget === 'BABY' ? v.hiddenMatched : [] }, (last?.sortOrder ?? -1) + 1),
+    });
+    const dishes = await tx.mealPlanDish.findMany({ where: { mealPlanId: plan.id } });
+    const toIng = (d: (typeof dishes)[number]) => ({ ingredients: ((d.dishSnapshotJson as unknown as DishSnapshot).ingredients ?? []) });
+    const shared =
+      input.mealType === 'DINNER'
+        ? computeShared(dishes.filter((d) => d.dinerTarget === 'BABY').map(toIng), dishes.filter((d) => d.dinerTarget === 'ADULT').map(toIng), deps.dict)
+        : [];
+    await tx.mealPlan.update({ where: { id: plan.id }, data: { sharedIngredientsJson: shared } });
+    return plan.id;
+  });
+  return mealDto(deps, fam.familyId, planId);
+}

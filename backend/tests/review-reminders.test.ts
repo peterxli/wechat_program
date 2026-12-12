@@ -88,8 +88,8 @@ describe('周回顾（PRD A.3 / C.5 算例）', () => {
     const plan: Array<[number, string, number]> = [[0, 'LUNCH', a], [1, 'LUNCH', b], [2, 'LUNCH', c], [3, 'LUNCH', dd], [4, 'LUNCH', a]];
     for (const [off, mt, rid] of plan) {
       const m = await fx.mom.post('/menus/fridge-clear/adopt', { planDate: addDays(TODAY, off), mealType: mt, babyRecipeIds: [rid] });
-      mealIds.push(m.body.data.id);
-      dishIds[`${off}`] = m.body.data.babyDishes[0].id;
+      mealIds.push(m.body.data.adoptedMeals[0].id);
+      dishIds[`${off}`] = m.body.data.adoptedMeals[0].babyDishes[0].id;
     }
     const love = async (off: number, mealId: number, rating: string, target = 'BABY') => {
       const r = await fx.mom.put(`/menus/meals/${mealId}/feedback`, { items: [{ dishId: dishIds[`${off}`], dinerTarget: target, rating }] });

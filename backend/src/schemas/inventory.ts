@@ -63,13 +63,32 @@ export const FridgeRecommendSchema = z.object({
   targetMealType: mealTypeEnum.nullable().optional(),
 });
 
-export const FridgeAdoptSchema = z.object({
-  planDate: dateStr,
+const AdoptSlot = z.object({
   mealType: mealTypeEnum,
   babyRecipeIds: z.array(z.number().int().positive()).min(1, '请至少选择一道宝宝菜'),
   adultRecipeIds: z.array(z.number().int().positive()).optional(),
   adultIncludeStaple: z.boolean().optional(),
 });
+
+/** 单餐：mealType + babyRecipeIds；全天多餐：mealSlots 非空（单事务原子写入） */
+export const FridgeAdoptSchema = z
+  .object({
+    planDate: dateStr,
+    mealType: mealTypeEnum.nullable().optional(),
+    babyRecipeIds: z.array(z.number().int().positive()).optional(),
+    adultRecipeIds: z.array(z.number().int().positive()).optional(),
+    adultIncludeStaple: z.boolean().optional(),
+    mealSlots: z.array(AdoptSlot).max(5, '全天最多 5 个餐次').optional(),
+  })
+  .superRefine((v, ctx) => {
+    if (v.mealSlots && v.mealSlots.length > 0) {
+      const types = v.mealSlots.map((s) => s.mealType);
+      if (new Set(types).size !== types.length) ctx.addIssue({ code: 'custom', path: ['mealSlots'], message: '餐次不能重复' });
+    } else {
+      if (!v.mealType) ctx.addIssue({ code: 'custom', path: ['mealType'], message: '请选择餐次' });
+      if (!v.babyRecipeIds || v.babyRecipeIds.length === 0) ctx.addIssue({ code: 'custom', path: ['babyRecipeIds'], message: '请至少选择一道宝宝菜' });
+    }
+  });
 
 export const MenuGenerateSchema = z.object({
   startDate: dateStr,

@@ -6,10 +6,10 @@ import { createPrisma } from '../src/db';
 import { expectSchema, OPERATIONS, doc } from './helpers/contract';
 import { makeApp } from './helpers/app';
 
-describe('契约：OpenAPI v1.0.0 / schema.sql', () => {
-  it('openapi 共 43 条路径，全部 method+path 均已实现', async () => {
-    expect(Object.keys(doc.paths)).toHaveLength(43);
-    expect(doc.info.version).toBe('1.0.0');
+describe('契约：OpenAPI v1.0.2 / schema.sql', () => {
+  it('openapi 共 45 条路径，全部 method+path 均已实现', async () => {
+    expect(Object.keys(doc.paths)).toHaveLength(45);
+    expect(doc.info.version).toBe('1.0.2');
     const built = await makeApp();
     const have = new Set(built.routes.map((r) => `${r.method} ${r.path.replace(/^\/api\/v1/, '')}`));
     const missing = OPERATIONS.filter((o) => !have.has(`${o.method} ${o.path}`));

@@ -11,10 +11,10 @@ import {
   SwapDishSchema,
   SwapWholeSchema,
 } from '../schemas/inventory';
-import { FeedbackSaveSchema } from '../schemas/recipe';
+import { FeedbackSaveSchema, MenuAddRecipeSchema } from '../schemas/recipe';
 import { saveMealFeedback } from '../services/feedbackService';
 import { adoptFridgeClear, recommendFridgeClear } from '../services/fridgeService';
-import { swapCandidates, swapDish, swapWhole } from '../services/menuEdit';
+import { addRecipeToMeal, swapCandidates, swapDish, swapWhole } from '../services/menuEdit';
 import { generateMenus, getRange } from '../services/menuService';
 import { applyNlAdjust, previewNlAdjust } from '../services/nlAdjustService';
 import { shareTextFor } from '../services/shareService';
@@ -53,6 +53,11 @@ export function registerMenus(reg: RouteRegistrar, deps: AppDeps) {
   reg('post', '/menus/fridge-clear/adopt', { auth: 'admin' }, async (c) => {
     const b = parseWith(FridgeAdoptSchema, c.req.body);
     return adoptFridgeClear(deps, c.family, b, c.today);
+  });
+
+  reg('post', '/menus/add-recipe', { auth: 'admin' }, async (c) => {
+    const b = parseWith(MenuAddRecipeSchema, c.req.body);
+    return addRecipeToMeal(deps, c.family, b, c.today);
   });
 
   reg('get', '/menus/dishes/{dishId}/swap-candidates', { auth: 'admin' }, async (c) =>

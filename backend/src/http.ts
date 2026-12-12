@@ -64,6 +64,8 @@ export interface RouteOptions<A extends AuthLevel> {
   raw?: boolean;
   /** 额外的 Fastify 路径别名（如带多级路径的资源） */
   alias?: string[];
+  /** 路由级请求体上限（字节）；默认 2MB */
+  bodyLimit?: number;
 }
 
 export function envelopeOk<T>(req: FastifyRequest, data: T, message = 'success'): Envelope<T> {

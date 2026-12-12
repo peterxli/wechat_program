@@ -129,9 +129,9 @@ describe('完整版转发文案（PRD 附录 A.5）', () => {
       adultIncludeStaple: false,
     });
     expect(adopt.status, adopt.raw).toBe(200);
-    expect(adopt.body.data.sharedIngredients).toEqual(['排骨', '西兰花']);
-    expect(adopt.body.data.planSource).toBe('FRIDGE_CLEAR');
-    const share = await fx.mom.get(`/menus/meals/${adopt.body.data.id}/share-text`);
+    expect(adopt.body.data.adoptedMeals[0].sharedIngredients).toEqual(['排骨', '西兰花']);
+    expect(adopt.body.data.adoptedMeals[0].planSource).toBe('FRIDGE_CLEAR');
+    const share = await fx.mom.get(`/menus/meals/${adopt.body.data.adoptedMeals[0].id}/share-text`);
     expect(share.status).toBe(200);
     expect(share.body.data.recipientLabel).toBe('阿姨');
     expect(share.body.data.mealType).toBe('晚餐');
@@ -168,15 +168,15 @@ describe('完整版转发文案（PRD 附录 A.5）', () => {
     expect(share.body.data.text).toBe(expected);
 
     // 称呼覆盖 + 大人含主食时不再声明不用做主食；其余菜品库存充足时省略顺路采购
-    const custom = await fx.mom.get(`/menus/meals/${adopt.body.data.id}/share-text?recipientLabel=${encodeURIComponent('王阿姨')}`);
+    const custom = await fx.mom.get(`/menus/meals/${adopt.body.data.adoptedMeals[0].id}/share-text?recipientLabel=${encodeURIComponent('王阿姨')}`);
     expect(custom.body.data.text.startsWith('王阿姨，明天（周二）晚餐菜单来啦：')).toBe(true);
     // 对照库存「未入库」也会提示顺路采购
     await fx.mom.post('/inventory/batch', { rawNames: '菠菜，黄瓜', category: 'FRESH_VEG', status: 'PLENTY' });
-    const full = await fx.mom.get(`/menus/meals/${adopt.body.data.id}/share-text`);
+    const full = await fx.mom.get(`/menus/meals/${adopt.body.data.adoptedMeals[0].id}/share-text`);
     expect(full.body.data.text).not.toContain('顺路采购');
     const inv = await fx.mom.get('/inventory?keyword=西兰花');
     await fx.mom.del(`/inventory/${inv.body.data[0].id}`);
-    const missing = await fx.mom.get(`/menus/meals/${adopt.body.data.id}/share-text`);
+    const missing = await fx.mom.get(`/menus/meals/${adopt.body.data.adoptedMeals[0].id}/share-text`);
     expect(missing.body.data.text).toContain('- 顺路采购：家里西兰花还没有库存，明天顺路买一颗西兰花');
   });
 
@@ -381,11 +381,11 @@ describe('清冰箱模式', () => {
       adultRecipeIds: o.adultRecipes.map((r: any) => r.id),
     });
     expect(adopt.status, adopt.raw).toBe(200);
-    expect(adopt.body.data.planSource).toBe('FRIDGE_CLEAR');
-    expect(adopt.body.data.babyDishes.map((d: any) => d.name)).toEqual(o.babyRecipes.map((r: any) => r.name));
+    expect(adopt.body.data.adoptedMeals[0].planSource).toBe('FRIDGE_CLEAR');
+    expect(adopt.body.data.adoptedMeals[0].babyDishes.map((d: any) => d.name)).toEqual(o.babyRecipes.map((r: any) => r.name));
     const re = await fx.mom.post('/menus/fridge-clear/adopt', { planDate: TOMORROW, mealType: 'DINNER', babyRecipeIds: [o.babyRecipes[0].id] });
-    expect(re.body.data.id).toBe(adopt.body.data.id);
-    expect(re.body.data.version).toBe(adopt.body.data.version + 1);
+    expect(re.body.data.adoptedMeals[0].id).toBe(adopt.body.data.adoptedMeals[0].id);
+    expect(re.body.data.adoptedMeals[0].version).toBe(adopt.body.data.adoptedMeals[0].version + 1);
     const egg = (await fx.mom.get('/recipes?scope=CURATED&keyword=番茄炒蛋')).body.data.items[0];
     const redline = await fx.mom.post('/menus/fridge-clear/adopt', { planDate: TOMORROW, mealType: 'LUNCH', babyRecipeIds: [egg.id] });
     expect(redline.status).toBe(422);

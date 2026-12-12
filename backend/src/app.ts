@@ -162,7 +162,7 @@ export async function buildApp(opts: BuildAppOptions): Promise<BuiltApp> {
       return reply.code(status).send(envelopeOk(req, data === undefined ? null : data));
     };
     for (const url of [fastifyPath, ...(ropts.alias ?? []).map((a) => `/api/v1${a}`)]) {
-      app.route({ method: method.toUpperCase() as 'GET', url, handler: routeHandler });
+      app.route({ method: method.toUpperCase() as 'GET', url, handler: routeHandler, ...(ropts.bodyLimit ? { bodyLimit: ropts.bodyLimit } : {}) });
     }
   };
 

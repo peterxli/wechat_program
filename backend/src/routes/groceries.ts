@@ -70,10 +70,13 @@ export function registerInventory(reg: RouteRegistrar, deps: AppDeps) {
     return batchUpsert(deps, c.family, b);
   });
 
-  reg('patch', '/inventory/{id}', { auth: 'admin' }, async (c) => {
-    const b = parseWith(InventoryPatchSchema, c.req.body);
-    return patchInventory(deps, c.family, parseId(param(c.req, 'id')), b);
-  });
+  // 微信小程序 wx.request / wx.cloud.callContainer 方法白名单不含 PATCH：PUT 与 PATCH 共用同一处理函数
+  for (const method of ['put', 'patch'] as const) {
+    reg(method, '/inventory/{id}', { auth: 'admin' }, async (c) => {
+      const b = parseWith(InventoryPatchSchema, c.req.body);
+      return patchInventory(deps, c.family, parseId(param(c.req, 'id')), b);
+    });
+  }
 
   reg('delete', '/inventory/{id}', { auth: 'admin' }, async (c) => {
     await deleteInventory(deps, c.family, parseId(param(c.req, 'id')));

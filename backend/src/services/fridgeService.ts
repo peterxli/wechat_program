@@ -1,7 +1,7 @@
 import type { AppDeps, FamilyCtx } from '../context';
 import { MEAL_TYPES, type DinerTarget, type MealType } from '../domain/constants';
 import { loadPlanContext } from '../domain/menu/context';
-import { computeShared, type PlannedDish } from '../domain/menu/model';
+import { computeShared, type PlannedDish, type PlannedMeal } from '../domain/menu/model';
 import { planDeterministic, Usage } from '../domain/menu/planner';
 import { audienceOk, type RecipeModel } from '../domain/recipe';
 import { E } from '../errors';
@@ -9,7 +9,7 @@ import { addDays, fromDbDate, toDbDate, type DateStr } from '../lib/date';
 import { hash32 } from '../lib/text';
 import { MAKER_LABEL } from '../domain/constants';
 import { fetchMealRows } from './menuDto';
-import { mealDto, replaceMealDishes, usageFromRows, writeMeal } from './menuService';
+import { mealDto, usageFromRows, writeMeal } from './menuService';
 import { recipeDtoBuilder } from './recipeService';
 
 export interface FridgeRecommendInput {
@@ -25,7 +25,7 @@ export async function recommendFridgeClear(deps: AppDeps, fam: FamilyCtx, input:
   const date = input.scope === 'TOMORROW_FULL_DAY' ? addDays(today, 1) : today;
   const meal: MealType = input.scope === 'TONIGHT_DINNER_WITH_ADULT' ? 'DINNER' : input.scope === 'SINGLE_MEAL' ? (input.targetMealType ?? 'DINNER') : 'DINNER';
   const only = new Set(
-    input.scope === 'TOMORROW_FULL_DAY' ? (['BREAKFAST', 'LUNCH', 'DINNER'] as MealType[]).map((m) => `${date}|${m}`) : [`${date}|${meal}`],
+    input.scope === 'TOMORROW_FULL_DAY' ? MEAL_TYPES.map((m) => `${date}|${m}`) : [`${date}|${meal}`],
   );
   const around = await fetchMealRows(deps.db, fam.familyId, addDays(date, -3), addDays(date, 3));
   const base = usageFromRows(around, { skip: (d, m) => only.has(`${d}|${m}`) });
@@ -45,16 +45,26 @@ export async function recommendFridgeClear(deps: AppDeps, fam: FamilyCtx, input:
     const all = [...baby, ...adult];
     const matched = selected.filter((s) => all.some((r) => r.stdSet.has(s)));
     const shared = planned.flatMap((m) => m.sharedIngredients);
+    // 按餐次映射：单餐/今晚晚餐 1 个 slot，明日全天 = 当日 5 餐
+    const mealSlots = planned.map((m) => ({
+      mealType: m.mealType,
+      adultIncludeStaple: m.adultIncludeStaple,
+      sharedIngredients: m.sharedIngredients,
+      babyRecipes: m.baby.map((d) => build(d.recipe)),
+      adultRecipes: input.scope === 'SINGLE_MEAL' ? [] : m.adult.map((d) => build(d.recipe)),
+    }));
     return {
       matched,
       all,
       dto: {
         optionId: `opt_${k + 1}_${hash32(all.map((r) => r.id).join('-')).toString(36)}`,
         title: `清掉${matched.join('、') || selected.join('、')}：${baby.slice(0, 2).map((r) => r.name).join(' + ')}${adult.length ? `；大人 ${adult.slice(0, 2).map((r) => r.name).join(' + ')}` : ''}`,
+        scope: input.scope,
         matchedInventory: matched,
         sharedIngredients: [...new Set(shared)],
         babyRecipes: baby.map((r) => build(r)),
         adultRecipes: adult.map((r) => build(r)),
+        mealSlots,
       },
     };
   };
@@ -88,23 +98,41 @@ export async function recommendFridgeClear(deps: AppDeps, fam: FamilyCtx, input:
   return options.map((o) => o.dto);
 }
 
-export interface AdoptInput {
-  planDate: DateStr;
+export interface AdoptSlotInput {
   mealType: MealType;
   babyRecipeIds: number[];
   adultRecipeIds?: number[];
   adultIncludeStaple?: boolean;
 }
 
+export interface AdoptInput {
+  planDate: DateStr;
+  mealType?: MealType | null;
+  babyRecipeIds?: number[];
+  adultRecipeIds?: number[];
+  adultIncludeStaple?: boolean;
+  mealSlots?: AdoptSlotInput[];
+}
+
+/**
+ * 采纳清冰箱方案：单餐（mealType + babyRecipeIds）或全天多餐（mealSlots 非空）。
+ * 全部餐次先校验（红线/月龄/对象），再在**单事务**内原子写入；任一餐不合规则整体不写入。
+ */
 export async function adoptFridgeClear(deps: AppDeps, fam: FamilyCtx, input: AdoptInput, today: DateStr) {
   const ctx = await loadPlanContext(deps, fam.familyId, today);
+  const slots: AdoptSlotInput[] =
+    input.mealSlots && input.mealSlots.length > 0
+      ? input.mealSlots
+      : [{ mealType: input.mealType!, babyRecipeIds: input.babyRecipeIds ?? [], adultRecipeIds: input.adultRecipeIds, adultIncludeStaple: input.adultIncludeStaple }];
+
   const pick = async (ids: number[], target: DinerTarget): Promise<PlannedDish[]> => {
     const out: PlannedDish[] = [];
     for (const id of [...new Set(ids)]) {
       const r = ctx.recipeById.get(id);
       if (!r) {
-        const other = await deps.db.recipe.findFirst({ where: { id: BigInt(id), deletedAt: null }, select: { familyId: true } });
+        const other = await deps.db.recipe.findFirst({ where: { id: BigInt(id), deletedAt: null }, select: { familyId: true, isDraft: true } });
         if (other && other.familyId !== null && other.familyId !== fam.familyId) throw E.forbiddenFamily();
+        if (other?.isDraft) throw E.bad('RECIPE_DRAFT', `菜谱 ${id} 是待补全草稿，补全后才能加入菜单`);
         throw E.notFound(`菜谱 ${id} 不存在`);
       }
       if (!audienceOk(r, target)) throw E.bad('RECIPE_NOT_APPLICABLE', `「${r.name}」不适用于${target === 'BABY' ? '宝宝' : '大人'}`);
@@ -114,24 +142,35 @@ export async function adoptFridgeClear(deps: AppDeps, fam: FamilyCtx, input: Ado
     }
     return out;
   };
-  const baby = await pick(input.babyRecipeIds, 'BABY');
-  if ((input.adultRecipeIds?.length ?? 0) > 0 && input.mealType !== 'DINNER') {
-    throw E.validation('大人菜仅可加入晚餐', [{ field: 'adultRecipeIds', message: '大人菜仅可加入晚餐' }]);
+
+  const prepared: Array<{ meal: PlannedMeal; existingId: bigint | null }> = [];
+  for (const slot of slots) {
+    if ((slot.adultRecipeIds?.length ?? 0) > 0 && slot.mealType !== 'DINNER') {
+      throw E.validation('大人菜仅可加入晚餐', [{ field: 'adultRecipeIds', message: '大人菜仅可加入晚餐' }]);
+    }
+    const baby = await pick(slot.babyRecipeIds, 'BABY');
+    const adult = await pick(slot.adultRecipeIds ?? [], 'ADULT');
+    const shared = slot.mealType === 'DINNER' ? computeShared(baby.map((d) => d.recipe), adult.map((d) => d.recipe), deps.dict) : [];
+    const includeStaple = slot.mealType === 'DINNER' ? (slot.adultIncludeStaple ?? ctx.adult.includeStaple) : false;
+    const existing = await deps.db.mealPlan.findUnique({
+      where: { familyId_planDate_mealType: { familyId: fam.familyId, planDate: toDbDate(input.planDate), mealType: slot.mealType } },
+      select: { id: true },
+    });
+    prepared.push({
+      existingId: existing?.id ?? null,
+      meal: { date: input.planDate, mealType: slot.mealType, makerLabel: MAKER_LABEL[slot.mealType], adultIncludeStaple: includeStaple, sharedIngredients: shared, baby, adult },
+    });
   }
-  const adult = await pick(input.adultRecipeIds ?? [], 'ADULT');
-  const shared = input.mealType === 'DINNER' ? computeShared(baby.map((d) => d.recipe), adult.map((d) => d.recipe), deps.dict) : [];
-  const includeStaple = input.mealType === 'DINNER' ? (input.adultIncludeStaple ?? ctx.adult.includeStaple) : false;
-  const existing = await deps.db.mealPlan.findUnique({
-    where: { familyId_planDate_mealType: { familyId: fam.familyId, planDate: toDbDate(input.planDate), mealType: input.mealType } },
+
+  const ids = await deps.db.$transaction(async (tx) => {
+    const out: bigint[] = [];
+    // writeMeal：已存在则整餐覆盖并 version+1，不存在则初始化
+    for (const p of prepared) out.push(await writeMeal(tx, fam, p.meal, 'FRIDGE_CLEAR'));
+    return out;
   });
-  if (existing) {
-    await replaceMealDishes(deps, fam, existing.id, { baby, adult, shared, adultIncludeStaple: includeStaple, source: 'FRIDGE_CLEAR' }, null);
-    return mealDto(deps, fam.familyId, existing.id);
-  }
-  const id = await deps.db.$transaction((tx) =>
-    writeMeal(tx, fam, { date: input.planDate, mealType: input.mealType, makerLabel: MAKER_LABEL[input.mealType], adultIncludeStaple: includeStaple, sharedIngredients: shared, baby, adult }, 'FRIDGE_CLEAR'),
-  );
-  return mealDto(deps, fam.familyId, id);
+  const adoptedMeals = [];
+  for (const id of ids) adoptedMeals.push(await mealDto(deps, fam.familyId, id));
+  return { adoptedMeals };
 }
 
 export { MEAL_TYPES, fromDbDate };
