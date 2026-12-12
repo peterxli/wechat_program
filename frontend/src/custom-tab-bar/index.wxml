@@ -1,0 +1,2 @@
+<!-- TabNav owns rendering so family role and theme apply in the same page tree. -->
+<view hidden></view>
