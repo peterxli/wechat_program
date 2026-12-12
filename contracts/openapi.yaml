@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: 宝宝每日食谱微信小程序 REST API 契约（V1.0 正式定稿）
-  version: 1.0.1
+  version: 1.0.2
   description: |
     交付单 DO-2026-0004 唯一权威字段级 REST API 契约（100% 对齐 PRD V1.0 与 D1–D7 最终拍板）。
     所有响应统一使用 ApiResponseEnvelope 封装（camelCase），多租户强隔离于当前活跃 familyId。
@@ -1481,8 +1481,23 @@ paths:
                     properties: { data: { $ref: '#/components/schemas/InventoryBatchUpsertResponse' } }
 
   /inventory/{id}:
+    put:
+      summary: 极简三档状态一键切换或备注更新（乐观锁；微信小程序 wx.request/callContainer 官方方法白名单推荐方法）
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/InventoryPatchRequest' } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/InventoryItemDto' } }
     patch:
-      summary: 极简三档状态一键切换或备注更新（乐观锁）
+      summary: 极简三档状态一键切换或备注更新（乐观锁；与 PUT 等价，保留向后兼容）
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: '#/components/schemas/InventoryPatchRequest' } } }
