@@ -1,0 +1,1064 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>宝宝每日食谱 · 手账配色评审</title>
+<style>
+/* 配色评审候选值。每一组应用于同一手账结构。 */
+.palette-canvas {
+  --j-on-color: #FFFFFF;
+  --j-on-color-edge: rgba(255, 255, 255, .28);
+  --j-hero-pill: rgba(255, 255, 255, .08);
+  --j-row-chip: rgba(255, 255, 255, .78);
+  --j-report-tile-edge: rgba(255, 255, 255, .60);
+  --j-frame-shadow: rgba(33, 37, 46, .12);
+  --j-shadow-soft: rgba(33, 37, 46, .08);
+  --j-report-shadow: rgba(33, 37, 46, .18);
+  --j-tile-shadow: rgba(13, 21, 30, .36);
+  --j-elder-hero-shade: rgba(0, 0, 0, .30);
+  --j-danger-ink: #7B2835;
+  --j-danger-bg: #FDECEF;
+  --j-danger-border: #B54859;
+  --j-danger-action: #812A3A;
+  --j-elder-font: 18px;
+  --j-elder-line: 1.6;
+  --j-elder-touch: 56px;
+}
+
+.palette-canvas[data-palette="celadon"] {
+  --j-paper: #F4F8F5;
+  --j-paper-mid: #FCFDFC;
+  --j-paper-bot: #EEF4F1;
+  --j-frame-border: #C9D9D2;
+  --j-dot-rgba: rgba(23, 99, 88, .09);
+  --j-blob-1: rgba(199, 161, 121, .17);
+  --j-blob-2: rgba(95, 175, 165, .17);
+  --j-ink: #183330;
+  --j-muted: #445C56;
+  --j-kicker: #476158;
+  --j-primary: #1D6157;
+  --j-accent: #1B6357;
+  --j-stamp-bg: #F5FAF7;
+  --j-stamp-border: #72A298;
+  --j-hero-start: #287568;
+  --j-hero-mid: #17645A;
+  --j-hero-end: #114B48;
+  --j-hero-grad: linear-gradient(145deg, var(--j-hero-start) 0%, var(--j-hero-mid) 58%, var(--j-hero-end) 100%);
+  --j-hero-shadow: rgba(20, 91, 79, .24);
+  --j-card-border: #D2E0DB;
+  --j-rule: rgba(34, 84, 75, .10);
+  --j-mc-breakfast: #F6ECE1;
+  --j-mc-lunch: #E6F2E9;
+  --j-mc-dinner: #E9EFF2;
+  --j-dot-breakfast: #92704C;
+  --j-dot-lunch: #41796B;
+  --j-dot-dinner: #4F7183;
+  --j-quick-shop-start: #E2F0EB;
+  --j-quick-shop-end: #C2E0D9;
+  --j-quick-shop-grad: linear-gradient(145deg, var(--j-quick-shop-start) 0%, var(--j-quick-shop-end) 100%);
+  --j-quick-stock-start: #F8EEE3;
+  --j-quick-stock-end: #EDD5BD;
+  --j-quick-stock-grad: linear-gradient(145deg, var(--j-quick-stock-start) 0%, var(--j-quick-stock-end) 100%);
+  --j-report: #163C3A;
+  --j-report-accent: #EDCFAD;
+  --j-report-muted: #DBECE6;
+  --j-report-tile: #DDECE4;
+  --j-quick-shop-shadow: rgba(39, 103, 91, .13);
+  --j-quick-stock-shadow: rgba(112, 74, 42, .13);
+}
+
+.palette-canvas[data-palette="fig"] {
+  --j-paper: #FAF7F8;
+  --j-paper-mid: #FDFCFC;
+  --j-paper-bot: #F5F0F4;
+  --j-frame-border: #E2D3DB;
+  --j-dot-rgba: rgba(110, 57, 94, .09);
+  --j-blob-1: rgba(194, 151, 181, .20);
+  --j-blob-2: rgba(194, 164, 110, .15);
+  --j-ink: #352834;
+  --j-muted: #635064;
+  --j-kicker: #654C60;
+  --j-primary: #6D3C60;
+  --j-accent: #713F63;
+  --j-stamp-bg: #FCF6F9;
+  --j-stamp-border: #AD7B9D;
+  --j-hero-start: #855274;
+  --j-hero-mid: #6E3D64;
+  --j-hero-end: #53334F;
+  --j-hero-grad: linear-gradient(145deg, var(--j-hero-start) 0%, var(--j-hero-mid) 58%, var(--j-hero-end) 100%);
+  --j-hero-shadow: rgba(102, 53, 94, .24);
+  --j-card-border: #E5D8E1;
+  --j-rule: rgba(93, 54, 82, .10);
+  --j-mc-breakfast: #F5EEE0;
+  --j-mc-lunch: #EBEDF6;
+  --j-mc-dinner: #F5EAF1;
+  --j-dot-breakfast: #8A7049;
+  --j-dot-lunch: #666A8C;
+  --j-dot-dinner: #855271;
+  --j-quick-shop-start: #F0EAF4;
+  --j-quick-shop-end: #E0D4E9;
+  --j-quick-shop-grad: linear-gradient(145deg, var(--j-quick-shop-start) 0%, var(--j-quick-shop-end) 100%);
+  --j-quick-stock-start: #F7F0E3;
+  --j-quick-stock-end: #EEDDC0;
+  --j-quick-stock-grad: linear-gradient(145deg, var(--j-quick-stock-start) 0%, var(--j-quick-stock-end) 100%);
+  --j-report: #3A283D;
+  --j-report-accent: #F4DDB8;
+  --j-report-muted: #EADBE9;
+  --j-report-tile: #EFE3EE;
+  --j-quick-shop-shadow: rgba(97, 65, 115, .13);
+  --j-quick-stock-shadow: rgba(112, 77, 38, .13);
+}
+
+.palette-canvas[data-palette="cobalt"] {
+  --j-paper: #F5F7FC;
+  --j-paper-mid: #FCFCFE;
+  --j-paper-bot: #EEF1FA;
+  --j-frame-border: #D2DBEF;
+  --j-dot-rgba: rgba(61, 83, 167, .095);
+  --j-blob-1: rgba(131, 158, 232, .20);
+  --j-blob-2: rgba(211, 184, 72, .16);
+  --j-ink: #262C49;
+  --j-muted: #4D5774;
+  --j-kicker: #465478;
+  --j-primary: #394D9B;
+  --j-accent: #3B4B96;
+  --j-stamp-bg: #F8F9FE;
+  --j-stamp-border: #8096D4;
+  --j-hero-start: #485DB1;
+  --j-hero-mid: #394EA0;
+  --j-hero-end: #2D3678;
+  --j-hero-grad: linear-gradient(145deg, var(--j-hero-start) 0%, var(--j-hero-mid) 58%, var(--j-hero-end) 100%);
+  --j-hero-shadow: rgba(51, 68, 152, .25);
+  --j-card-border: #D9E0F1;
+  --j-rule: rgba(57, 71, 126, .10);
+  --j-mc-breakfast: #F6F1DA;
+  --j-mc-lunch: #E7F0F5;
+  --j-mc-dinner: #EDEBF8;
+  --j-dot-breakfast: #8B742F;
+  --j-dot-lunch: #4D748B;
+  --j-dot-dinner: #64598E;
+  --j-quick-shop-start: #E9EFFD;
+  --j-quick-shop-end: #CDD9F7;
+  --j-quick-shop-grad: linear-gradient(145deg, var(--j-quick-shop-start) 0%, var(--j-quick-shop-end) 100%);
+  --j-quick-stock-start: #F7F3DF;
+  --j-quick-stock-end: #EFE4A9;
+  --j-quick-stock-grad: linear-gradient(145deg, var(--j-quick-stock-start) 0%, var(--j-quick-stock-end) 100%);
+  --j-report: #242B54;
+  --j-report-accent: #F4E39A;
+  --j-report-muted: #DDE4FD;
+  --j-report-tile: #E9EDFD;
+  --j-quick-shop-shadow: rgba(59, 82, 166, .14);
+  --j-quick-stock-shadow: rgba(108, 88, 29, .14);
+}
+
+.palette-canvas[data-palette="copper"] {
+  --j-paper: #FBFAF7;
+  --j-paper-mid: #FDFDFC;
+  --j-paper-bot: #F1F2F1;
+  --j-frame-border: #DCDCD5;
+  --j-dot-rgba: rgba(111, 81, 55, .08);
+  --j-blob-1: rgba(216, 161, 99, .21);
+  --j-blob-2: rgba(108, 150, 175, .17);
+  --j-ink: #34342E;
+  --j-muted: #565A5C;
+  --j-kicker: #655444;
+  --j-primary: #824C23;
+  --j-accent: #7D4E2A;
+  --j-stamp-bg: #FDF6ED;
+  --j-stamp-border: #B5835C;
+  --j-hero-start: #945B2E;
+  --j-hero-mid: #824A25;
+  --j-hero-end: #6B402D;
+  --j-hero-grad: linear-gradient(145deg, var(--j-hero-start) 0%, var(--j-hero-mid) 58%, var(--j-hero-end) 100%);
+  --j-hero-shadow: rgba(132, 72, 34, .24);
+  --j-card-border: #E2DFD9;
+  --j-rule: rgba(90, 70, 55, .10);
+  --j-mc-breakfast: #F8ECD9;
+  --j-mc-lunch: #E5EEF3;
+  --j-mc-dinner: #F1E9E3;
+  --j-dot-breakfast: #966134;
+  --j-dot-lunch: #517788;
+  --j-dot-dinner: #876753;
+  --j-quick-shop-start: #E8EFF3;
+  --j-quick-shop-end: #D3E2EC;
+  --j-quick-shop-grad: linear-gradient(145deg, var(--j-quick-shop-start) 0%, var(--j-quick-shop-end) 100%);
+  --j-quick-stock-start: #FAEDDB;
+  --j-quick-stock-end: #F0D6B4;
+  --j-quick-stock-grad: linear-gradient(145deg, var(--j-quick-stock-start) 0%, var(--j-quick-stock-end) 100%);
+  --j-report: #2D3F4A;
+  --j-report-accent: #F5D1AA;
+  --j-report-muted: #E3EDF0;
+  --j-report-tile: #E6EEF2;
+  --j-quick-shop-shadow: rgba(55, 94, 120, .13);
+  --j-quick-stock-shadow: rgba(127, 79, 40, .13);
+}
+
+  /* ====== PHONE CANVAS (Jason-daily-mp authentic aesthetic) ====== */
+  .phone-wrap {
+    position: relative;
+    border-radius: 28px;
+    overflow: hidden;
+    border: 1px solid var(--j-frame-border);
+    box-shadow: 0 18px 42px var(--j-frame-shadow);
+    background:
+      radial-gradient(circle at 8% 13%, var(--j-dot-rgba) 0, var(--j-dot-rgba) 1.5px, transparent 2px),
+      linear-gradient(180deg, var(--j-paper) 0%, var(--j-paper-mid) 48%, var(--j-paper-bot) 100%);
+    background-size: 14px 14px, 100% 100%;
+    padding: 18px 16px 16px;
+    color: var(--j-ink);
+    transition: background 0.25s ease;
+  }
+
+  .blob {
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .blob-1 {
+    top: 38px;
+    right: -52px;
+    width: 132px;
+    height: 132px;
+    background: var(--j-blob-1);
+  }
+  .blob-2 {
+    top: 390px;
+    left: -58px;
+    width: 118px;
+    height: 118px;
+    background: var(--j-blob-2);
+  }
+
+  .content {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Hero greeting */
+  .hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 4px 14px;
+  }
+  .kicker {
+    display: block;
+    font-family: Georgia, serif;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.4px;
+    color: var(--j-kicker);
+    text-transform: uppercase;
+  }
+  .hello {
+    margin-top: 5px;
+    font-family: "STKaiti", "KaiTi", "Kaiti SC", "Songti SC", serif;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--j-ink);
+  }
+  .hello span {
+    color: var(--j-accent);
+  }
+  .hello-note {
+    margin-top: 4px;
+    font-size: 11.5px;
+    color: var(--j-muted);
+  }
+  .avatar-stamp {
+    width: 46px;
+    height: 46px;
+    border-radius: 42% 58% 48% 52%;
+    background: var(--j-stamp-bg);
+    border: 2px solid var(--j-stamp-border);
+    box-shadow: 0 6px 14px var(--j-shadow-soft);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transform: rotate(-3deg);
+    flex-shrink: 0;
+    font-family: "STKaiti", "KaiTi", serif;
+    color: var(--j-accent);
+    line-height: 1.05;
+  }
+  .avatar-stamp b { font-size: 15px; }
+  .avatar-stamp small { font-size: 9px; color: var(--j-muted); font-family: sans-serif; }
+
+  /* Today coral/primary organic card */
+  .today-card {
+    position: relative;
+    padding: 18px 17px 14px;
+    overflow: hidden;
+    border-radius: 17px 21px 15px 19px;
+    background: var(--j-hero-grad);
+    box-shadow: 0 10px 22px var(--j-hero-shadow);
+    color: var(--j-on-color);
+    transform: rotate(-0.3deg);
+    transition: transform 0.18s ease;
+  }
+  .today-card::after {
+    content: "";
+    position: absolute;
+    top: -26px;
+    right: -24px;
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    border: 1.5px dashed var(--j-on-color-edge);
+    pointer-events: none;
+  }
+  .today-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .today-date-big {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .today-num {
+    font-family: Georgia, serif;
+    font-size: 38px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .today-meta {
+    display: flex;
+    flex-direction: column;
+    font-size: 11px;
+    line-height: 1.35;
+  }
+  .today-dinner-pill {
+    background: var(--j-hero-pill);
+    border: 1px solid var(--j-on-color-edge);
+    border-radius: 14px;
+    padding: 7px 11px;
+    text-align: right;
+    backdrop-filter: blur(4px);
+  }
+  .today-dinner-pill small {
+    display: block;
+    font-size: 10px;
+  }
+  .today-dinner-pill b {
+    font-family: "STKaiti", "KaiTi", serif;
+    font-size: 14px;
+    letter-spacing: 0.3px;
+  }
+  .today-tip {
+    margin-top: 13px;
+    padding-top: 9px;
+    border-top: 1px solid var(--j-on-color-edge);
+    font-size: 11.5px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* Week strip card */
+  .week-card {
+    display: flex;
+    justify-content: space-between;
+    margin: 14px 0 18px;
+    padding: 8px 6px 6px;
+    border-radius: 15px;
+    border: 1px solid var(--j-card-border);
+    background: var(--j-stamp-bg);
+    box-shadow: 0 6px 14px var(--j-shadow-soft);
+  }
+  .w-day {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 5px 0 4px;
+    border-radius: 11px;
+    font-size: 10px;
+    color: var(--j-muted);
+    transition: all 0.15s ease;
+  }
+  .w-day b {
+    font-family: Georgia, serif;
+    font-size: 13px;
+    color: var(--j-ink);
+    margin-top: 2px;
+  }
+  .w-dot {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--j-accent);
+    margin-top: 3px;
+    opacity: 0.45;
+  }
+  .w-day.active {
+    background: var(--j-primary);
+    color: var(--j-on-color);
+    transform: translateY(-2px);
+    box-shadow: 0 5px 12px var(--j-hero-shadow);
+  }
+  .w-day.active b { color: var(--j-on-color); }
+  .w-day.active .w-dot { background: var(--j-on-color); opacity: 1; }
+
+  /* Section Header */
+  .sec-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 12px;
+  }
+  .sec-title {
+    font-family: "STKaiti", "KaiTi", serif;
+    font-size: 19px;
+    font-weight: 700;
+    color: var(--j-ink);
+    margin-top: 2px;
+  }
+  .sec-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .pill-dark {
+    background: var(--j-ink);
+    color: var(--j-on-color);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 999px;
+  }
+  .text-link {
+    font-size: 11.5px;
+    color: var(--j-accent);
+    font-weight: 600;
+  }
+
+  /* Timeline Meal Rows (Jason-daily-mp course-row style!) */
+  .meal-row {
+    display: flex;
+    align-items: stretch;
+  }
+  .meal-time {
+    width: 42px;
+    padding-top: 8px;
+    flex-shrink: 0;
+    font-family: Georgia, serif;
+    font-size: 11px;
+    color: var(--j-muted);
+    line-height: 1.3;
+  }
+  .meal-time small {
+    display: block;
+    font-family: "PingFang SC", sans-serif;
+    font-size: 10px;
+  }
+  .meal-axis {
+    width: 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .axis-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-top: 11px;
+    flex-shrink: 0;
+  }
+  .axis-line {
+    width: 1.5px;
+    flex: 1;
+    background: var(--j-card-border);
+    margin-top: 4px;
+  }
+  .meal-row:last-child .axis-line { display: none; }
+
+  .meal-card {
+    flex: 1;
+    min-width: 0;
+    margin-bottom: 11px;
+    padding: 12px 13px;
+    border-radius: 13px 16px 13px 15px;
+    border: 1px solid var(--j-rule);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    transition: transform 0.14s ease;
+  }
+  .meal-card:hover { transform: translateY(-1px); }
+  .mc-breakfast { background: var(--j-mc-breakfast); }
+  .mc-lunch { background: var(--j-mc-lunch); }
+  .mc-dinner { background: var(--j-mc-dinner); }
+
+  .mc-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .mc-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--j-ink);
+  }
+  .mc-maker {
+    font-size: 10.5px;
+    color: var(--j-muted);
+    background: var(--j-row-chip);
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  .mc-body {
+    font-size: 12px;
+    color: var(--j-ink);
+    line-height: 1.5;
+  }
+  .mc-sub {
+    font-size: 11px;
+    color: var(--j-muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 2px;
+  }
+  .mc-copy {
+    color: var(--j-accent);
+    font-weight: 700;
+    background: var(--j-row-chip);
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 10.5px;
+  }
+
+  /* Quick 2-col tactile paper cards (Jason-daily-mp quick-card style!) */
+  .quick-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 11px;
+    margin-top: 8px;
+  }
+  .quick-card {
+    position: relative;
+    overflow: hidden;
+    padding: 13px 13px 12px;
+    border-radius: 17px 14px 19px 15px;
+    border: 1px solid var(--j-rule);
+    cursor: pointer;
+    transition: transform 0.14s ease, box-shadow 0.14s ease;
+  }
+  .quick-card::before {
+    content: "";
+    position: absolute;
+    top: -22px;
+    right: -18px;
+    width: 64px;
+    height: 64px;
+    border: 1.5px dashed var(--j-rule);
+    border-radius: 50%;
+  }
+  .quick-card.qc-shop {
+    background: var(--j-quick-shop-grad);
+    box-shadow: 0 6px 0 var(--j-quick-shop-shadow), 0 10px 16px var(--j-shadow-soft);
+  }
+  .quick-card.qc-stock {
+    background: var(--j-quick-stock-grad);
+    box-shadow: 0 6px 0 var(--j-quick-stock-shadow), 0 10px 16px var(--j-shadow-soft);
+    transform: rotate(0.5deg);
+  }
+  .quick-card:active {
+    transform: translateY(3px) scale(0.98);
+    box-shadow: 0 2px 0 var(--j-rule), 0 4px 10px var(--j-shadow-soft);
+  }
+  .qc-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .qc-badge {
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+    background: var(--j-row-chip);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+  }
+  .qc-arrow { font-size: 13px; color: var(--j-muted); }
+  .qc-title {
+    font-family: "STKaiti", "KaiTi", serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--j-ink);
+  }
+  .qc-note {
+    font-size: 11px;
+    color: var(--j-muted);
+    margin-top: 2px;
+  }
+
+  /* Deep Forest Anchor Card (Jason-daily-mp game-card style!) */
+  .anchor-card {
+    margin-top: 16px;
+    padding: 16px 16px;
+    border-radius: 17px 14px 19px 15px;
+    background: var(--j-report);
+    box-shadow: 0 10px 20px var(--j-report-shadow);
+    color: var(--j-on-color);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .ac-tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border: 1px solid var(--j-on-color-edge);
+    border-radius: 999px;
+    color: var(--j-report-accent);
+    font-size: 10px;
+    font-family: Georgia, serif;
+    letter-spacing: 0.6px;
+  }
+  .ac-title {
+    margin-top: 6px;
+    font-family: "STKaiti", "KaiTi", serif;
+    font-size: 18px;
+    font-weight: 700;
+  }
+  .ac-note {
+    margin-top: 3px;
+    font-size: 11px;
+    color: var(--j-report-muted);
+  }
+  .ac-tiles {
+    display: grid;
+    grid-template-columns: repeat(2, 26px);
+    gap: 5px;
+    transform: rotate(4deg);
+    flex-shrink: 0;
+  }
+  .ac-tile {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    background: var(--j-report-tile);
+    border: 1.5px solid var(--j-report-tile-edge);
+    box-shadow: 0 3px 0 var(--j-tile-shadow);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    color: var(--j-report);
+    font-weight: 700;
+  }
+
+
+
+* { box-sizing: border-box }
+body { margin: 0; color: #282932; background: #eeeff1; font: 15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif }
+[hidden] { display: none !important }
+button { font: inherit; cursor: pointer }
+button:focus-visible, a:focus-visible { outline: 2px solid #3a56a9; outline-offset: 3px }
+a { color: #304783; text-underline-offset: 4px }
+.review { width: min(100%, 964px); margin: auto; padding: clamp(12px,3vw,36px) }
+.review-head { display: flex; align-items: end; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 0 0 14px }
+.review-head h1 { margin: 0; font: 700 clamp(25px,4vw,38px)/1.24 "STKaiti","KaiTi","Songti SC",serif }
+.review-head p { margin: 5px 0 0; color: #4e535f; font-size: 13px }
+.tools { display: flex; gap: 6px; flex-wrap: wrap }
+.tools button { color: #303644; background: #fff; border: 1px solid #a6abba; min-height: 44px; padding: 6px 11px; border-radius: 10px; font-size: 13px; font-weight: 650 }
+.tools button[aria-pressed="true"] { background: #343945; color: #fff; border-color: #343945 }
+.swatches { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 9px; margin-bottom: 16px }
+.swatch { display: flex; flex-direction: column; gap: 5px; justify-content: space-between; align-items: stretch; border: 1px solid #c7cad1; border-radius: 13px; background: #fff; color: #303444; min-height: 70px; padding: 7px; font-size: 13px; font-weight: 700; text-align: left }
+.swatch[aria-pressed="true"] { border-color: #343945; box-shadow: 0 0 0 1px #343945 }
+.swatch-label { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 0 2px }
+.swatch-mark { flex-shrink: 0; font-size: 12px; opacity: 0 }
+.swatch[aria-pressed="true"] .swatch-mark { opacity: 1 }
+.swatch-paint { height: 21px; width: 100%; border-radius: 6px; border: 1px solid #191b2320 }
+.stage { display: grid; grid-template-columns: minmax(0,385px) minmax(0,1fr); align-items: start; gap: clamp(14px,3vw,30px) }
+.notes { border-radius: 19px; border: 1px solid #d3d5da; padding: clamp(16px,3vw,26px); background: #fff }
+.notes h2 { margin: 0; font: 700 26px/1.25 "STKaiti","KaiTi","Songti SC",serif }
+.notes p { margin: 8px 0; color: #4d515b; font-size: 14px }
+.notes h3 { font-size: 15px; margin: 19px 0 5px }
+.notes .guide { margin: 0 0 6px; color: #2f385a; font-weight: 700 }
+.notes .v-line { display: flex; gap: 8px; margin: 15px 0 20px; flex-wrap: wrap }
+.chip { flex: 1; min-width: 78px; padding: 7px; background: #f6f7f9; border-radius: 8px; font-size: 12px }
+.chip i { display: block; height: 23px; border: 1px solid #191b2320; border-radius: 5px; margin-bottom: 4px }
+.chip code { display: block; color: #4d515b }
+.metrics { margin: 0 0 14px }
+.metrics div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid #e3e5e8; font-size: 13px }
+.metrics dd { margin: 0; text-align: right; white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums }
+.docs-link { display: inline-block; font-size: 13px; font-weight: 680; margin-top: 5px }
+.allergy { margin: 0 0 16px; background: var(--j-danger-bg); border: 1px solid var(--j-danger-border); border-left: 3px solid var(--j-danger-border); border-radius: 13px 16px 13px 15px; color: var(--j-danger-ink); padding: 11px 12px }
+.allergy p { margin: 0 0 5px; font-size: 12px; line-height: 1.5 }
+#allergy-heading { font-weight: 750 }
+#allergy-heading > span { display: inline-grid; place-items: center; margin-right: 3px; width: 18px; height: 18px; border: 1px solid currentColor; border-radius: 50%; font-family: Georgia,serif }
+.allergy-action { display: inline-block; padding: 4px 9px; border-radius: 8px; background: var(--j-danger-action); color: var(--j-on-color); font-size: 11px; font-weight: 650 }
+.palette-canvas.mode-elder[data-palette] { font-size: var(--j-elder-font); --j-muted: var(--j-ink); --j-accent: var(--j-ink); --j-primary: var(--j-ink); --j-kicker: var(--j-ink) }
+.palette-canvas[data-conflict] .mc-breakfast { border-color: var(--j-danger-border) }
+.mode-elder .admin { display: none }
+.mode-elder .hello { font-size: 26px }
+.mode-elder .hello-note,
+.mode-elder .today-meta,
+.mode-elder .today-tip,
+.mode-elder .today-dinner-pill small,
+.mode-elder .today-dinner-pill b,
+.mode-elder .w-day,
+.mode-elder .w-day b,
+.mode-elder .meal-time,
+.mode-elder .meal-time small,
+.mode-elder .mc-title,
+.mode-elder .mc-maker,
+.mode-elder .mc-body,
+.mode-elder .mc-sub,
+.mode-elder .mc-copy,
+.mode-elder .qc-note,
+.mode-elder .allergy p { font-size: var(--j-elder-font); line-height: var(--j-elder-line) }
+.mode-elder .today-card { background: linear-gradient(var(--j-elder-hero-shade),var(--j-elder-hero-shade)), var(--j-hero-grad) }
+.mode-elder .today-dinner-pill { text-align: left }
+.mode-elder .today-meta { line-height: 1.25 }
+.mode-elder .today-num { font-size: 40px }
+.mode-elder .week-card { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 4px }
+.mode-elder .w-day, .mode-elder .mc-copy { min-height: var(--j-elder-touch); align-content: center }
+.mode-elder .meal-time { width: 55px }
+.mode-elder :is(.mc-top,.mc-sub,.today-top) { flex-wrap: wrap; gap: 4px }
+.mode-elder .quick-grid { grid-template-columns: 1fr }
+@media (max-width: 710px) {
+  .stage { grid-template-columns: minmax(0,440px); justify-content: center }
+  .review { max-width: 465px }
+}
+@media (max-width: 480px) { .swatches { grid-template-columns: repeat(2,minmax(0,1fr)) } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0s !important } }
+
+</style>
+</head>
+<body>
+<main class="review">
+  <header class="review-head">
+    <div><h1>餐桌手账 · 四套配色</h1><p>同一版式，点选颜色实时对照</p></div>
+    <div class="tools" aria-label="状态演示">
+      <button id="elder-mode" type="button" aria-controls="phone" aria-pressed="false">长辈大字</button>
+      <button id="allergy-mode" type="button" aria-controls="allergy" aria-pressed="false">过敏冲突</button>
+    </div>
+  </header>
+  <div class="swatches" role="group" aria-label="选择配色">
+<button class="swatch" data-choice="celadon" aria-pressed="true"><span class="swatch-paint" style="background:linear-gradient(90deg,#F4F8F5 0 25%,#287568 25% 68%,#EDD5BD 68% 100%)"></span><span class="swatch-label">青釉与杏仁<span class="swatch-mark" aria-hidden="true">✓</span></span></button>
+<button class="swatch" data-choice="fig" aria-pressed="false"><span class="swatch-paint" style="background:linear-gradient(90deg,#FAF7F8 0 25%,#855274 25% 68%,#EEDDC0 68% 100%)"></span><span class="swatch-label">无花果与香槟<span class="swatch-mark" aria-hidden="true">✓</span></span></button>
+<button class="swatch" data-choice="cobalt" aria-pressed="false"><span class="swatch-paint" style="background:linear-gradient(90deg,#F5F7FC 0 25%,#485DB1 25% 68%,#EFE4A9 68% 100%)"></span><span class="swatch-label">钴蓝与柚皮<span class="swatch-mark" aria-hidden="true">✓</span></span></button>
+<button class="swatch" data-choice="copper" aria-pressed="false"><span class="swatch-paint" style="background:linear-gradient(90deg,#FBFAF7 0 25%,#945B2E 25% 68%,#D3E2EC 68% 100%)"></span><span class="swatch-label">烤杏与钢蓝<span class="swatch-mark" aria-hidden="true">✓</span></span></button>
+  </div>
+
+  <div class="stage">
+    <div class="phone-wrap palette-canvas" id="phone" data-palette="celadon" aria-label="宝宝每日食谱手账色彩预览">
+      <div class="blob blob-1"></div>
+      <div class="blob blob-2"></div>
+
+      <div class="content">
+        <div class="hero">
+          <div>
+            <span class="kicker">BABY DAILY MENU</span>
+            <div class="hello">今天，给<span>小宝</span>吃点什么</div>
+            <div class="hello-note">1岁7个月 · 少盐同吃 · <span id="diet-status">已避开忌口</span></div>
+          </div>
+          <div class="avatar-stamp">
+            <b>食</b>
+            <small>19m</small>
+          </div>
+        </div>
+
+        <div class="today-card">
+          <div class="today-top">
+            <div class="today-date-big">
+              <span class="today-num">13</span>
+              <div class="today-meta">
+                <span>12月 · 周三</span>
+                <span>本周第 3 天</span>
+              </div>
+            </div>
+            <div class="today-dinner-pill">
+              <small>今晚一锅出共用</small>
+              <b>排骨 · 西兰花</b>
+            </div>
+          </div>
+          <div class="today-tip">
+            <span>✦</span>
+            <span>小贴士：排骨与黑芝麻馒头记得提前从冷冻室取出解冻</span>
+          </div>
+        </div>
+
+        <div class="week-card">
+          <div class="w-day">一<b>11</b><span class="w-dot"></span></div>
+          <div class="w-day">二<b>12</b><span class="w-dot"></span></div>
+          <div class="w-day active">三<b>13</b><span class="w-dot"></span></div>
+          <div class="w-day">四<b>14</b><span class="w-dot"></span></div>
+          <div class="w-day">五<b>15</b><span class="w-dot"></span></div>
+          <div class="w-day">六<b>16</b><span class="w-dot"></span></div>
+          <div class="w-day">日<b>17</b><span class="w-dot"></span></div>
+        </div>
+
+        <section class="allergy" id="allergy" hidden aria-labelledby="allergy-heading">
+          <p id="allergy-heading"><span aria-hidden="true">!</span> 过敏原冲突 · 鸡蛋</p>
+          <p>早餐的蒸蛋羹含宝宝档案里的过敏原。请先更换，确认后再做。</p>
+          <span class="allergy-action admin">更换冲突菜</span>
+        </section>
+
+        <div class="sec-head">
+          <div>
+            <span class="kicker">TODAY'S MEALS</span>
+            <div class="sec-title">周三的一日五餐</div>
+          </div>
+          <div class="sec-actions admin">
+            <span class="pill-dark">✦ 排一周</span>
+            <span class="text-link">大白话调餐 →</span>
+          </div>
+        </div>
+
+        <div class="meal-row">
+          <div class="meal-time">08:00<small>早餐</small></div>
+          <div class="meal-axis"><div class="axis-dot" style="background:var(--j-dot-breakfast)"></div><div class="axis-line"></div></div>
+          <div class="meal-card mc-breakfast">
+            <div class="mc-top">
+              <span class="mc-title">奶香黑芝麻馒头 · 蒸蛋羹</span>
+              <span class="mc-maker">夫妻快手</span>
+            </div>
+            <div class="mc-sub"><span>冷冻半成品热 8 分钟 · 上午加餐：蓝莓酸奶</span></div>
+          </div>
+        </div>
+
+        <div class="meal-row">
+          <div class="meal-time">12:00<small>午餐</small></div>
+          <div class="meal-axis"><div class="axis-dot" style="background:var(--j-dot-lunch)"></div><div class="axis-line"></div></div>
+          <div class="meal-card mc-lunch">
+            <div class="mc-top">
+              <span class="mc-title">番茄牛肉碎软面</span>
+              <span class="mc-maker">奶奶制作</span>
+            </div>
+            <div class="mc-sub">
+              <span>已藏入：胡萝卜 · 下午加餐：蒸苹果块</span>
+              <span class="mc-copy">复制给奶奶</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="meal-row">
+          <div class="meal-time">18:00<small>晚餐</small></div>
+          <div class="meal-axis"><div class="axis-dot" style="background:var(--j-dot-dinner)"></div><div class="axis-line"></div></div>
+          <div class="meal-card mc-dinner">
+            <div class="mc-top">
+              <span class="mc-title">宝宝饭 + 大人饭（2人 · 不用主食）</span>
+              <span class="mc-maker">阿姨制作</span>
+            </div>
+            <div class="mc-body">
+              宝宝：清蒸排骨、时蔬鸡蛋饼（菠菜西兰花焯水切碎）、黄瓜鸡蛋汤<br/>
+              大人：排骨南瓜土豆炖豆角、蒜蓉西兰花炒虾仁
+            </div>
+            <div class="mc-sub">
+              <span>一锅出共用排骨 &amp; 西兰花</span>
+              <span class="mc-copy">一键复制发阿姨</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="quick-grid">
+          <div class="quick-card qc-shop">
+            <div class="qc-top"><div class="qc-badge">🧺</div><span class="qc-arrow">↗</span></div>
+            <div class="qc-title">买菜清单</div>
+            <div class="qc-note">今日待买 3 项 · 已扣库存</div>
+          </div>
+          <div class="quick-card qc-stock admin">
+            <div class="qc-top"><div class="qc-badge">🧊</div><span class="qc-arrow">↗</span></div>
+            <div class="qc-title">山姆与库存</div>
+            <div class="qc-note">菠菜快没了 · 拍订单入库</div>
+          </div>
+        </div>
+
+        <div class="anchor-card admin">
+          <div>
+            <span class="ac-tag">WEEKLY NUTRITION</span>
+            <div class="ac-title">本周已吃 20 种食材</div>
+            <div class="ac-note">红肉 · 白肉 · 鱼虾 · 蛋奶 · 蔬果 均衡达标 ›</div>
+          </div>
+          <div class="ac-tiles">
+            <div class="ac-tile">肉</div>
+            <div class="ac-tile">鱼</div>
+            <div class="ac-tile">蛋</div>
+            <div class="ac-tile">蔬</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes" aria-label="当前色板说明">
+      <h2 id="active-name" aria-live="polite"></h2>
+      <p class="guide" id="active-guide"></p>
+      <p id="active-note"></p>
+      <div class="v-line" id="active-colors"></div>
+      <h3>文字对比度</h3>
+      <dl class="metrics">
+        <div><dt>封面小标签最低</dt><dd id="hero-score"></dd></div>
+        <div><dt>长辈封面小标签最低</dt><dd id="elder-score"></dd></div>
+        <div><dt>深色周报文字最低</dt><dd id="report-score"></dd></div>
+        <div><dt>过敏提示文字</dt><dd>8.38:1</dd></div>
+      </dl>
+      <a class="docs-link" href="README.md">色板说明与完整 Tokens ↗</a>
+    </aside>
+  </div>
+</main>
+<script>
+
+const palettes = [
+  {
+    "id": "celadon",
+    "name": "青釉与杏仁",
+    "desc": "青釉绿让封面像一只上了釉的餐盘。杏仁色落在早餐和库存卡，暖意刚好，午餐的雾青与晚餐的淡釉蓝有轻微冷暖过渡。",
+    "short": "通透 · 清润 · 温暖",
+    "keys": [
+      "珠白",
+      "青釉",
+      "杏仁"
+    ],
+    "samples": [
+      "#F4F8F5",
+      "#287568",
+      "#EDD5BD"
+    ],
+    "metrics": {
+      "small": "5.10",
+      "hero": "4.65",
+      "elderHero": "7.19",
+      "elder": "9.55",
+      "selection": "7.24",
+      "report": "8.11"
+    }
+  },
+  {
+    "id": "fig",
+    "name": "无花果与香槟",
+    "desc": "把无花果的偏紫果皮放在封面，香槟米只给早餐和其中一张快捷卡。午餐带一点淡灰紫，晚餐才回到果皮的浅色，让粉感收在小面积。",
+    "short": "柔和 · 花果色 · 细腻",
+    "keys": [
+      "贝母白",
+      "无花果",
+      "香槟"
+    ],
+    "samples": [
+      "#FAF7F8",
+      "#855274",
+      "#EEDDC0"
+    ],
+    "metrics": {
+      "small": "5.16",
+      "hero": "5.07",
+      "elderHero": "7.67",
+      "elder": "9.81",
+      "selection": "8.52",
+      "report": "10.19"
+    }
+  },
+  {
+    "id": "cobalt",
+    "name": "钴蓝与柚皮",
+    "desc": "钴蓝像餐瓷上的釉线，黄只用一抹柚皮色。冷白画布和蓝紫餐次让时间轴很轻，深靛蓝的周报延续封面的颜色。",
+    "short": "清爽 · 明快 · 现代",
+    "keys": [
+      "粉笔白",
+      "钴蓝",
+      "柚皮"
+    ],
+    "samples": [
+      "#F5F7FC",
+      "#485DB1",
+      "#EFE4A9"
+    ],
+    "metrics": {
+      "small": "5.07",
+      "hero": "5.06",
+      "elderHero": "7.67",
+      "elder": "9.66",
+      "selection": "7.75",
+      "report": "10.53"
+    }
+  },
+  {
+    "id": "copper",
+    "name": "烤杏与钢蓝",
+    "desc": "烤杏与铜釉给封面暖光，午餐、库存旁的清单和周报则用钢蓝降温。画布用接近白瓷的中性色，让暖意集中在真正需要显眼的地方。",
+    "short": "暖亮 · 清晰 · 家常感",
+    "keys": [
+      "白瓷",
+      "铜釉",
+      "薄钢蓝"
+    ],
+    "samples": [
+      "#FBFAF7",
+      "#945B2E",
+      "#D3E2EC"
+    ],
+    "metrics": {
+      "small": "4.97",
+      "hero": "4.69",
+      "elderHero": "7.23",
+      "elder": "8.94",
+      "selection": "6.98",
+      "report": "7.59"
+    }
+  }
+];
+const phone = document.querySelector("#phone");
+const allergy = document.querySelector("#allergy");
+const controls = [...document.querySelectorAll("[data-choice]")];
+const elderMode = document.querySelector("#elder-mode");
+const allergyMode = document.querySelector("#allergy-mode");
+
+function choose(id) {
+  const theme = palettes.find((palette) => palette.id === id);
+  phone.dataset.palette = id;
+  controls.forEach((button) => {
+    button.setAttribute("aria-pressed", String(button.dataset.choice === id));
+  });
+  document.querySelector("#active-name").textContent = theme.name;
+  document.querySelector("#active-note").textContent = theme.desc;
+  document.querySelector("#active-guide").textContent = theme.short;
+  document.querySelector("#hero-score").textContent = theme.metrics.hero + ":1";
+  document.querySelector("#elder-score").textContent = theme.metrics.elderHero + ":1";
+  document.querySelector("#report-score").textContent = theme.metrics.report + ":1";
+  document.querySelector("#active-colors").replaceChildren(...theme.keys.map((name, index) => {
+    const chip = document.createElement("div");
+    const patch = document.createElement("i");
+    const value = document.createElement("code");
+    chip.className = "chip";
+    patch.style.background = theme.samples[index];
+    value.textContent = theme.samples[index];
+    chip.append(patch, name, value);
+    return chip;
+  }));
+}
+
+for (const button of controls) {
+  button.addEventListener("click", () => choose(button.dataset.choice));
+}
+
+elderMode.addEventListener("click", () => {
+  const enabled = phone.classList.toggle("mode-elder");
+  elderMode.setAttribute("aria-pressed", String(enabled));
+});
+
+allergyMode.addEventListener("click", () => {
+  allergy.hidden = !allergy.hidden;
+  const enabled = !allergy.hidden;
+  allergyMode.setAttribute("aria-pressed", String(enabled));
+  phone.toggleAttribute("data-conflict", enabled);
+  document.querySelector("#diet-status").textContent = enabled ? "早餐有过敏冲突" : "已避开忌口";
+});
+
+choose("celadon");
+
+</script>
+</body>
+</html>

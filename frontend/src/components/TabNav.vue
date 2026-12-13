@@ -11,7 +11,7 @@ function navigate(key: string) { uni.switchTab({ url: '/pages/' + key + '/index'
   <view v-if="session.ready && session.user?.hasFamily" class="tabs">
     <button v-for="tab in tabs" :key="tab.key" :class="{ active: tab.key === current }"
       :aria-label="tab.label" @tap="navigate(tab.key)">
-      <LineIcon :name="tab.key" />
+      <view class="tab-pill"><LineIcon :name="tab.key" /></view>
       <text>{{ tab.label }}</text>
     </button>
   </view>
@@ -20,11 +20,18 @@ function navigate(key: string) { uni.switchTab({ url: '/pages/' + key + '/index'
 .tabs {
   position: fixed; bottom: 0; left: 0; right: 0; max-width: var(--layout-max); margin: auto;
   padding: var(--sp-1) var(--sp-2) calc(var(--sp-1) + env(safe-area-inset-bottom));
-  display: flex; background: var(--c-surface); border-top: var(--bd-hair); z-index: 60;
+  display: flex; background: var(--j-week-bg); border-top: var(--bd-hair);
+  box-shadow: var(--sh-2); z-index: 60;
 }
 .tabs button {
-  flex: 1; min-width: 0; flex-direction: column; border: none; border-radius: 0;
-  padding: var(--sp-1); color: var(--c-ink-2); font-size: var(--fs-micro);
+  flex: 1; min-width: 0; flex-direction: column; border: none; border-radius: var(--r-sm);
+  padding: var(--sp-1) 0; color: var(--c-ink-2); font-size: var(--fs-micro); gap: var(--sp-1);
 }
-.tabs .active { color: var(--c-ink); font-weight: var(--fw-semibold); border-top: var(--bd-hair); border-top-color: var(--c-brand); }
+.tab-pill {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: var(--sp-1) var(--sp-3); border-radius: var(--r-pill);
+  transition: background var(--dur-fast) var(--ease-out);
+}
+.tabs .active { color: var(--c-brand); font-weight: var(--fw-semibold); }
+.tabs .active .tab-pill { background: var(--c-brand-soft); }
 </style>

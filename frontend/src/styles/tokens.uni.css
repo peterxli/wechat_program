@@ -1,175 +1,191 @@
-/* 自动生成，请勿手改：由 tokens.css 按 1px = 2rpx 换算（750 设计稿）。
- * 引入：在 App.vue <style> 中 @import "@/styles/tokens.uni.css";
- * 根节点 view 加 class="tk-root"，按角色/主题追加 theme-forest / mode-elder。
- */
 /* =====================================================================
- * 宝宝每日食谱 · Design Tokens v0.1（待拍板）
- * 唯一数据源：本文件（px 版，用于 H5 与浏览器预览）
- * 小程序版：tokens.uni.css（由本文件 ×2 换算为 rpx，750 设计稿）
+ * 宝宝每日食谱 · Design Tokens v2.0（定稿：D 方案「烤杏与钢蓝」Copper & Steel Blue）
+ * 小程序 rpx 版（750 设计稿，1px = 2rpx），源自 docs/ui/palette-study/tokens.css
  *
  * 用法：
- *   - 根节点 class：tk-root（默认 A 方案「白瓷暖陶」）
- *   - 叠加 theme-forest  → B 方案「深森和风」
- *   - 叠加 mode-elder    → 长辈大字只读模式（READONLY 角色自动启用）
+ *   - 根节点 class：tk-root（默认「烤杏与钢蓝」手账视觉）
+ *   - 叠加 mode-elder → 长辈大字只读模式（READONLY 角色自动启用，高对比 ≥7.2:1）
  *   - WXSS 不支持 :root 与属性选择器，所以统一用 page + class。
- *   - 组件里只允许 var(--xxx)，禁止写裸色值和裸字号。
+ *   - 组件与页面只允许 var(--xxx)，禁止写裸色值和裸字号。
  * ===================================================================== */
 
 page,
 .tk-root {
-  /* ---------- 1. 基础色板（A · 白瓷暖陶 Porcelain & Clay） ---------- */
-  --c-bg: #F5F0E8;            /* 宣纸米：页面底色 */
-  --c-bg-sunken: #EDE6DA;     /* 凹陷区：分段控件底、输入条底 */
-  --c-surface: #FFFDF9;       /* 白瓷：卡片 */
+  /* ---------- 1. 基础色板（D · 烤杏与钢蓝 Copper & Steel Blue） ---------- */
+  --c-bg: #FBFAF7;             /* 近似白瓷中性纸面底色 */
+  --c-bg-sunken: #F1EFEA;      /* 凹陷区：分段控件底、输入条底 */
+  --c-surface: #FFFFFF;        /* 纯净卡片面 */
   --c-surface-raised: #FFFFFF;
-  --c-line: #E6DED2;          /* 发丝线 */
-  --c-line-strong: #D3C8B8;
+  --c-line: #E2DFD9;           /* 卡边与轴线 */
+  --c-line-strong: #C7C2B9;
 
-  --c-ink: #2A2420;           /* 主文字 13.5:1 */
-  --c-ink-2: #6B6159;         /* 次文字 5.9:1 */
-  --c-ink-3: #8C8278;         /* 弱文字 3.7:1，仅用于 ≥36rpx 或占位符 */
+  --c-ink: #34342E;            /* 主文字 */
+  --c-ink-2: #565A5C;          /* 次文字 4.97:1+ */
+  --c-ink-3: #655444;          /* 眉标与弱提示 */
   --c-on-strong: #FFFFFF;
 
-  --c-brand: #A4563A;         /* 陶土红：唯一强调色，主按钮/选中 */
-  --c-brand-press: #8E4A31;
-  --c-brand-soft: #F3E4DA;    /* 陶土浅底：徽章、选中态底 */
-  --c-brand-ink: #8E4A31;     /* 浅底上的陶土字 5.3:1 */
+  --c-brand: #824C23;          /* 烤杏铜釉：选中态与主按钮 6.98:1 */
+  --c-brand-press: #6B402D;
+  --c-brand-soft: #F8ECD9;     /* 烤杏浅底：柔和选中与标签 */
+  --c-brand-ink: #7D4E2A;      /* 浅底上的烤杏文字 */
 
-  --c-strong: #2A2420;        /* 墨色实底：次强调按钮、Tab 选中 */
+  --c-strong: #2D3F4A;         /* 深钢蓝：次强调按钮、周报压轴、墨色横幅 */
 
-  /* ---------- 2. 语义色（状态，不随主题变化色相，只微调） ---------- */
-  --c-ok: #4F6146;  --c-ok-soft: #E9EDE3;        /* 库存「有」、爱吃 */
-  --c-warn: #8A5A12; --c-warn-soft: #F6EBD6;     /* 「快没了」橙标 */
-  --c-gone: #6B6159; --c-gone-soft: #ECE7E0;     /* 「用完了」 */
-  --c-danger: #A3352A; --c-danger-soft: #F8E7E3; /* 过敏红线 */
-  --c-info: #3F5A6B; --c-info-soft: #E5ECF0;     /* 冷冻半成品 */
-  --c-reuse: #6E5A2E; --c-reuse-soft: #F1E9D6;   /* 一锅出 / 共用食材（黄铜） */
+  /* ---------- 2. 语义色（通过 WCAG AA / 增强对比度校验） ---------- */
+  --c-ok: #396658;     --c-ok-soft: #E6F0EC;        /* 库存「有」、爱吃 */
+  --c-warn: #824C23;   --c-warn-soft: #FAEDDB;      /* 「快没了」暖杏标 */
+  --c-gone: #565A5C;   --c-gone-soft: #ECECE8;      /* 「用完了」 */
+  --c-danger: #7B2835; --c-danger-soft: #FDECEF;    /* 过敏红线 8.38:1 */
+  --c-danger-border: #B54859;
+  --c-danger-action: #812A3A;
+  --c-info: #2D3F4A;   --c-info-soft: #E5EEF3;      /* 冷冻半成品（钢蓝雾） */
+  --c-reuse: #7D4E2A;  --c-reuse-soft: #F8ECD9;     /* 一锅出 / 共用食材 */
 
-  /* 营养五大类（图表用，配合文字标签，绝不单靠颜色表意） */
-  --c-nutri-red: #A4563A;     /* 红肉 */
-  --c-nutri-white: #C9A46A;   /* 白肉 */
-  --c-nutri-sea: #5C7A8A;     /* 鱼虾水产 */
-  --c-nutri-egg: #D8B65A;     /* 蛋奶豆 */
-  --c-nutri-veg: #6E7F62;     /* 蔬菜水果 */
+  /* 营养五大类 */
+  --c-nutri-red: #945B2E;      /* 红肉：烤杏铜 */
+  --c-nutri-white: #C79A63;    /* 白肉：暖杏仁 */
+  --c-nutri-sea: #517788;      /* 鱼虾水产：钢蓝 */
+  --c-nutri-egg: #D4B06A;      /* 蛋奶豆：香槟麦 */
+  --c-nutri-veg: #4C7866;      /* 蔬菜水果：青瓷绿 */
 
-  /* ---------- 3. 字体 ---------- */
-  /* 标题用宋体（衬线）制造杂志感；正文用系统黑体保证清晰。
-     小程序端不额外加载字体包，iOS 自带 Songti SC，安卓回落到 serif。 */
-  --font-display: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "STSong", serif;
+  /* ---------- 3. 餐桌手账专属视觉 Tokens（烤杏与钢蓝） ---------- */
+  --j-paper: #FBFAF7;
+  --j-paper-mid: #FDFDFC;
+  --j-paper-bot: #F1F2F1;
+  --j-dot-rgba: rgba(111, 81, 55, 0.08);
+  --j-paper-bg:
+    radial-gradient(circle at 8% 13%, rgba(111, 81, 55, 0.08) 0, rgba(111, 81, 55, 0.08) 3rpx, transparent 4rpx),
+    linear-gradient(180deg, #FBFAF7 0%, #FDFDFC 48%, #F1F2F1 100%);
+  --j-paper-size: 28rpx 28rpx, 100% 100%;
+  --j-blob-1: rgba(216, 161, 99, 0.21);
+  --j-blob-2: rgba(108, 150, 175, 0.17);
+  --j-kicker: #655444;
+  --j-accent: #7D4E2A;
+  --j-stamp-bg: #FDF6ED;
+  --j-stamp-border: #B5835C;
+  --j-hero-grad: linear-gradient(145deg, #945B2E 0%, #824A25 58%, #6B402D 100%);
+  --j-hero-elder-grad:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.30), rgba(0, 0, 0, 0.30)),
+    linear-gradient(145deg, #945B2E 0%, #824A25 58%, #6B402D 100%);
+  --j-hero-shadow: 0 20rpx 44rpx rgba(132, 72, 34, 0.24);
+  --j-on-color: #FFFFFF;
+  --j-on-color-edge: rgba(255, 255, 255, 0.28);
+  --j-hero-pill: rgba(255, 255, 255, 0.12);
+  --j-row-chip: rgba(255, 255, 255, 0.78);
+  --j-rule: rgba(90, 70, 55, 0.10);
+  --j-week-bg: rgba(255, 255, 255, 0.92);
+  --j-mc-breakfast: #F8ECD9;
+  --j-mc-lunch: #E5EEF3;
+  --j-mc-dinner: #F1E9E3;
+  --j-mc-snack: #F6F5F1;
+  --j-dot-breakfast: #966134;
+  --j-dot-lunch: #517788;
+  --j-dot-dinner: #876753;
+  --j-dot-snack: #8E9394;
+  --j-quick-shop-grad: linear-gradient(145deg, #E8EFF3 0%, #D3E2EC 100%);
+  --j-quick-stock-grad: linear-gradient(145deg, #FAEDDB 0%, #F0D6B4 100%);
+  --j-quick-shop-shadow: 0 12rpx 0 rgba(55, 94, 120, 0.13), 0 20rpx 32rpx rgba(33, 37, 46, 0.08);
+  --j-quick-stock-shadow: 0 12rpx 0 rgba(127, 79, 40, 0.13), 0 20rpx 32rpx rgba(33, 37, 46, 0.08);
+  --j-report: #2D3F4A;
+  --j-report-accent: #F5D1AA;
+  --j-report-muted: #E3EDF0;
+  --j-report-tile: #E6EEF2;
+  --j-report-tile-edge: rgba(255, 255, 255, 0.60);
+  --j-report-shadow: 0 20rpx 40rpx rgba(33, 37, 46, 0.18);
+  --j-tile-shadow: 0 6rpx 0 rgba(13, 21, 30, 0.36);
+
+  /* ---------- 4. 字体（楷体主标题 + Georgia 数字 + 苹方正文） ---------- */
+  --font-display: "STKaiti", "KaiTi", "Kaiti SC", "Songti SC", "Noto Serif SC", serif;
   --font-body: -apple-system, "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Helvetica Neue", "Microsoft YaHei", sans-serif;
-  --font-num: "Songti SC", "Noto Serif SC", Georgia, serif;   /* 大数字 */
+  --font-num: Georgia, "Songti SC", serif;
 
-  /* 字号阶梯（px；rpx = px × 2） */
-  --fs-hero: 104rpx;     --lh-hero: 1;        /* 周回顾核心大数字 */
-  --fs-display: 60rpx;  --lh-display: 1.25;  /* 页面大标题 */
-  --fs-h1: 44rpx;       --lh-h1: 1.3;        /* 页面标题 */
-  --fs-h2: 36rpx;       --lh-h2: 1.4;        /* 卡片标题（餐次） */
-  --fs-h3: 32rpx;       --lh-h3: 1.45;       /* 菜名 */
-  --fs-body: 30rpx;     --lh-body: 1.6;      /* 正文 */
-  --fs-sub: 26rpx;      --lh-sub: 1.5;       /* 辅助说明、来源 */
-  --fs-caption: 24rpx;  --lh-caption: 1.4;   /* 徽章、标签 */
-  --fs-micro: 22rpx;                          /* 仅 Tab 文字，最小字号 */
+  /* 字号阶梯（rpx = px × 2） */
+  --fs-hero: 104rpx;     --lh-hero: 1;
+  --fs-display: 52rpx;   --lh-display: 1.24;
+  --fs-h1: 44rpx;        --lh-h1: 1.3;
+  --fs-h2: 36rpx;        --lh-h2: 1.38;
+  --fs-h3: 32rpx;        --lh-h3: 1.45;
+  --fs-body: 30rpx;      --lh-body: 1.6;
+  --fs-sub: 26rpx;       --lh-sub: 1.5;
+  --fs-caption: 24rpx;   --lh-caption: 1.4;
+  --fs-micro: 22rpx;
 
   --fw-regular: 400; --fw-medium: 500; --fw-semibold: 600;
-  --ls-title: 0.02em;     /* 宋体标题微微拉开 */
-  --ls-overline: 0.16em;  /* 小号英文/分类眉标 */
+  --ls-title: 0.02em;
+  --ls-overline: 0.14em;
 
-  /* ---------- 4. 间距（4 基数） ---------- */
+  /* ---------- 5. 间距（4 基数） ---------- */
   --sp-1: 8rpx; --sp-2: 16rpx; --sp-3: 24rpx; --sp-4: 32rpx; --sp-5: 40rpx;
   --sp-6: 48rpx; --sp-8: 64rpx; --sp-10: 80rpx; --sp-14: 112rpx;
-  --page-x: 40rpx;          /* 页面左右留白，比常规 32rpx 更宽，是“呼吸感”的来源 */
-  --card-pad: 40rpx;
-  --section-gap: 64rpx;     /* 区块之间 */
+  --page-x: 34rpx;
+  --card-pad: 32rpx;
+  --section-gap: 48rpx;
 
-  /* ---------- 5. 圆角 ---------- */
-  --r-xs: 12rpx;    /* 徽章 */
-  --r-sm: 20rpx;   /* 缩略图、输入框 */
-  --r-md: 32rpx;   /* 卡片 */
-  --r-lg: 48rpx;   /* 半屏弹窗顶部、大图 */
+  /* ---------- 6. 圆角（含手账有机圆角） ---------- */
+  --r-xs: 14rpx;
+  --r-sm: 22rpx;
+  --r-md: 30rpx;
+  --r-lg: 44rpx;
+  --r-organic-hero: 34rpx 42rpx 30rpx 38rpx;
+  --r-organic-meal: 26rpx 32rpx 26rpx 30rpx;
+  --r-organic-quick: 34rpx 28rpx 38rpx 30rpx;
+  --r-organic-stamp: 42% 58% 48% 52%;
   --r-pill: 999px;
 
-  /* ---------- 6. 边框与阴影（以线为主，阴影极轻） ---------- */
-  --bd-hair: 1rpx solid var(--c-line);   /* 小程序端用 1rpx（见 tokens.uni.css） */
+  /* ---------- 7. 边框与阴影 ---------- */
+  --bd-hair: 1rpx solid var(--c-line);
   --bd-strong: 1rpx solid var(--c-line-strong);
+  --bd-danger: 2rpx solid var(--c-danger-border);
+  --bd-stamp: 3rpx solid var(--j-stamp-border);
+  --bd-hero-edge: 1rpx solid var(--j-on-color-edge);
+  --bd-dashed-rule: 2rpx dashed var(--j-rule);
   --sh-0: none;
-  --sh-1: 0 2rpx 4rpx rgba(42, 36, 32, 0.04), 0 8rpx 32rpx rgba(42, 36, 32, 0.04);   /* 卡片 */
-  --sh-2: 0 16rpx 64rpx rgba(42, 36, 32, 0.10);                                       /* 浮层、底部输入条 */
+  --sh-1: 0 4rpx 12rpx rgba(33, 37, 46, 0.04), 0 12rpx 28rpx rgba(33, 37, 46, 0.06);
+  --sh-2: 0 14rpx 44rpx rgba(33, 37, 46, 0.12);
 
-  /* ---------- 7. 触控与动效 ---------- */
-  --hit-min: 88rpx;           /* 最小点击区 */
-  --btn-h: 88rpx; --btn-h-sm: 64rpx;
-  --dur-fast: 160ms; --dur-base: 240ms; --dur-slow: 360ms;
+  /* ---------- 8. 触控与动效 ---------- */
+  --hit-min: 88rpx;
+  --btn-h: 84rpx; --btn-h-sm: 64rpx;
+  --dur-fast: 140ms; --dur-base: 200ms; --dur-slow: 320ms;
   --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
-  --press-scale: 0.97;
+  --press-scale: 0.98;
 
-  /* ---------- 8. 成品图 ---------- */
-  --img-ratio-hero: 4 / 3;      /* 菜谱详情大图 */
-  --img-ratio-card: 1 / 1;      /* 菜卡缩略图 */
-  --img-thumb: 112rpx;            /* 列表缩略 */
-  --img-placeholder: #E9E1D4;   /* 图未加载：同色系占位，不用灰 */
-  --img-filter: saturate(0.9) contrast(1.03) brightness(1.01);  /* 统一调色：压一点饱和，让不同来源的照片看起来像同一本杂志 */
-  --img-overlay: linear-gradient(180deg, rgba(20,16,14,0) 45%, rgba(20,16,14,0.55) 100%);
-}
-
-/* =====================================================================
- * B 方案 · 深森和风 Japandi Forest
- * 只换色，不换结构；字号、间距、圆角沿用。
- * ===================================================================== */
-.theme-forest {
-  --img-placeholder: #E2E0D7;
-  --c-bg: #EFEDE6;
-  --c-bg-sunken: #E4E1D8;
-  --c-surface: #FAF9F5;
-  --c-surface-raised: #FFFFFF;
-  --c-line: #DEDBD1;
-  --c-line-strong: #C8C4B8;
-
-  --c-ink: #1E2A24;
-  --c-ink-2: #5A6560;
-  --c-ink-3: #848C87;
-
-  --c-brand: #2F4A3C;         /* 深森绿 9.2:1 */
-  --c-brand-press: #243A2F;
-  --c-brand-soft: #E3E8E2;
-  --c-brand-ink: #2F4A3C;
-  --c-strong: #1E2A24;
-
-  --c-reuse: #7A5A22; --c-reuse-soft: #F1E8D6;   /* 黄铜 */
-
-  --c-nutri-red: #9A5B45;
-  --c-nutri-white: #C2A36E;
-  --c-nutri-sea: #56707A;
-  --c-nutri-egg: #CDB36A;
-  --c-nutri-veg: #2F4A3C;
-
-  --r-md: 24rpx;               /* 和风更方正一点 */
-  --r-lg: 40rpx;
-  --sh-1: 0 2rpx 0 rgba(30, 42, 36, 0.04);
+  /* ---------- 9. 成品图 ---------- */
+  --img-ratio-hero: 4 / 3;
+  --img-ratio-card: 1 / 1;
+  --img-thumb: 112rpx;
+  --img-placeholder: #EBE6DD;
+  --img-filter: saturate(0.94) contrast(1.03) brightness(1.01);
+  --img-overlay: linear-gradient(180deg, rgba(28, 32, 36, 0) 42%, rgba(28, 32, 36, 0.58) 100%);
 }
 
 /* =====================================================================
  * 长辈大字只读模式（READONLY 角色）
- * 正文 ≥ 36rpx（36rpx），点击区 ≥ 112rpx，对比度更高，去掉弱文字层级。
+ * 正文 ≥ 36rpx (18px)，点击区 ≥ 112rpx (56px)，对比度 ≥ 7.2:1，去弱字与装饰。
  * ===================================================================== */
 .mode-elder {
-  --c-bg: #FBF8F3;
-  --c-ink: #1A1512;           /* 17:1 */
-  --c-ink-2: #4A4038;         /* 9.5:1 */
-  --c-ink-3: #4A4038;         /* 不再使用弱文字 */
-  --c-line: #D9CFC1;
+  --c-bg: #FBFAF7;
+  --j-paper-bg: #FBFAF7;
+  --c-ink: #1D1E1B;
+  --c-ink-2: #34342E;
+  --c-ink-3: #34342E;
+  --c-line: #CFCBC3;
+  --j-hero-grad: var(--j-hero-elder-grad);
+  --j-hero-shadow: none;
+  --sh-1: none;
 
-  --fs-display: 68rpx;
-  --fs-h1: 56rpx;
-  --fs-h2: 48rpx;
+  --fs-display: 64rpx;
+  --fs-h1: 54rpx;
+  --fs-h2: 46rpx;
   --fs-h3: 42rpx;
-  --fs-body: 36rpx;  --lh-body: 1.7;
+  --fs-body: 36rpx;  --lh-body: 1.65;
   --fs-sub: 36rpx;
   --fs-caption: 32rpx;
   --fs-micro: 30rpx;
 
-  --page-x: 40rpx;
-  --card-pad: 48rpx;
+  --page-x: 36rpx;
+  --card-pad: 40rpx;
   --hit-min: 112rpx;
   --btn-h: 112rpx; --btn-h-sm: 96rpx;
-  --dur-base: 0ms; --dur-slow: 0ms;  /* 不做动效 */
+  --dur-fast: 0ms; --dur-base: 0ms; --dur-slow: 0ms;
 }

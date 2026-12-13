@@ -11,14 +11,18 @@ const { themeClass, elder } = useTheme()
 </script>
 <template>
   <view class="page" :class="[themeClass, { 'has-dock': dock }]">
-    <OfflineBar @retry="$emit('retry')" />
-    <template v-if="session.ready && session.user?.hasFamily && (!admin || !elder)">
-      <slot />
-      <TabNav :current="current" />
-    </template>
-    <StateBlock v-else-if="session.pending" loading />
-    <StateBlock v-else-if="!session.ready" title="家庭信息暂未加载">
-      <button class="primary" @tap="$emit('retry')">重试</button>
-    </StateBlock>
+    <view v-if="!elder" class="j-blob j-blob-1" aria-hidden="true" />
+    <view v-if="!elder" class="j-blob j-blob-2" aria-hidden="true" />
+    <view class="page-inner">
+      <OfflineBar @retry="$emit('retry')" />
+      <template v-if="session.ready && session.user?.hasFamily && (!admin || !elder)">
+        <slot />
+        <TabNav :current="current" />
+      </template>
+      <StateBlock v-else-if="session.pending" loading />
+      <StateBlock v-else-if="!session.ready" title="家庭信息暂未加载">
+        <button class="primary" @tap="$emit('retry')">重试</button>
+      </StateBlock>
+    </view>
   </view>
 </template>

@@ -101,6 +101,46 @@ async function load() {
 }
 const reload = openTab(load);
 const compactMeals = { BREAKFAST: '早', AM_SNACK: '加', LUNCH: '午', PM_SNACK: '加', DINNER: '晚' };
+const mealClocks: Record<Schemas['MealType'], string> = {
+  BREAKFAST: '08:00',
+  AM_SNACK: '10:30',
+  LUNCH: '12:00',
+  PM_SNACK: '15:30',
+  DINNER: '18:00',
+};
+const babyName = computed(() => session.family?.baby.nickname || '小宝');
+const ageLabel = computed(() => range.value?.babyAgeLabel || session.family?.baby.ageLabel || '');
+const dinnerMeal = computed(() => dayMeals.value.find((m) => m.mealType === 'DINNER'));
+const heroShared = computed(() => dinnerMeal.value?.sharedIngredients || []);
+const frozenTipNames = computed(() =>
+  Array.from(
+    new Set(
+      dayMeals.value
+        .flatMap((m) => [...m.babyDishes, ...m.adultDishes])
+        .filter((d) => d.isFrozenSemi)
+        .map((d) => d.name),
+    ),
+  ).slice(0, 2),
+);
+const mealTone = (kind: Schemas['MealType']) =>
+  kind === 'BREAKFAST'
+    ? 'mc-breakfast'
+    : kind === 'LUNCH'
+      ? 'mc-lunch'
+      : kind === 'DINNER'
+        ? 'mc-dinner'
+        : 'mc-snack';
+const dotTone = (kind: Schemas['MealType']) =>
+  kind === 'BREAKFAST'
+    ? 'dot-breakfast'
+    : kind === 'LUNCH'
+      ? 'dot-lunch'
+      : kind === 'DINNER'
+        ? 'dot-dinner'
+        : 'dot-snack';
+function goTab(key: string) {
+  uni.switchTab({ url: '/pages/' + key + '/index' });
+}
 function weekMeal(date: string, kind: Schemas['MealType']) {
   return range.value?.days.find(day => day.planDate === date)?.meals.find(meal => meal.mealType === kind);
 }
@@ -330,14 +370,46 @@ function saveFeedback() {
 </script>
 <template>
   <TabPage current="menu" :dock="session.writable" @retry="reload">
-    <view class="eyebrow">{{ weekdays[dateAt(selected).getDay()] }} · {{ selected.slice(5) }} · {{ session.family?.name }}</view>
-    <view class="row between"
-      ><view class="title">{{ session.elder ? '今日做法' : '今日菜单' }}</view
-      ><text class="chip">宝宝 {{ range?.babyAgeLabel || session.family?.baby.ageLabel }}</text></view
-    >
-    <view v-if="session.writable" class="row">
-      <button :class="{ primary: !panel }" @tap="openGeneration">一键排餐</button
-      ><button @tap="panel = 'fridge'">清冰箱</button>
+    <view class="hero-greet row between">
+      <view class="grow">
+        <view class="eyebrow">BABY DAILY MENU · {{ session.family?.name }}</view>
+        <view class="title hero-hello">{{ session.elder ? '今日做法' : '今天，给' }}<text v-if="!session.elder" class="hero-accent">{{ babyName }}</text>{{ session.elder ? '' : '吃点什么' }}</view>
+        <view class="muted">宝宝 {{ ageLabel }} · {{ weekdays[dateAt(selected).getDay()] }} · {{ selected.slice(5) }}</view>
+      </view>
+      <view v-if="!session.elder" class="hero-stamp" aria-hidden="true">
+        <text class="stamp-char">食</text>
+        <text class="stamp-sub">{{ ageLabel.slice(0, 5) || '食谱' }}</text>
+      </view>
+    </view>
+
+    <view class="today-hero">
+      <view class="today-hero-top row between">
+        <view class="today-date-wrap">
+          <text class="today-day-num numeric">{{ selected.slice(-2) }}</text>
+          <view class="today-date-meta">
+            <text>{{ Number(selected.slice(5, 7)) }}月 · {{ weekdays[dateAt(selected).getDay()] }}</text>
+            <text>{{ dayMeals.length ? '已排 ' + dayMeals.length + ' 餐' : '今日待排餐' }}</text>
+          </view>
+        </view>
+        <view class="today-hero-pill">
+          <text class="hero-pill-k">{{ heroShared.length ? '今晚一锅出共用' : '宝宝每日食谱' }}</text>
+          <text class="hero-pill-v">{{ heroShared.length ? heroShared.join(' · ') : (dinnerMeal?.babyDishes[0]?.name || '点击一键排餐') }}</text>
+        </view>
+      </view>
+      <view class="today-hero-tip">
+        <text>✦</text>
+        <text class="grow">{{
+          frozenTipNames.length
+            ? '备料小贴士：' + frozenTipNames.join('、') + '为冷冻半成品，记得提前取出回温'
+            : heroShared.length
+              ? '一锅出省心备菜：宝宝与大人晚餐已自动共用核心食材'
+              : '支持一键排好一周五餐，或按冰箱现有食材清冰箱搭配'
+        }}</text>
+      </view>
+      <view v-if="session.writable" class="today-hero-actions row">
+        <button class="hero-btn-solid" @tap="openGeneration">✦ 一键排餐</button>
+        <button class="hero-btn-ghost" @tap="panel = 'fridge'">清冰箱</button>
+      </view>
     </view>
     <view v-if="tomorrowBanner" class="banner"
       ><button
@@ -369,7 +441,7 @@ function saveFeedback() {
         <button
           v-for="date in dates"
           :key="date"
-          :class="{ strong: selected === date }"
+          :class="{ 'day-selected': selected === date }"
           @tap="go(date)"
         >
           <text>{{ weekdays[dateAt(date).getDay()].slice(1) }}</text
@@ -424,8 +496,15 @@ function saveFeedback() {
       <StateBlock v-else title="这一天还没有安排菜单" icon="menu"
         :description="session.writable ? '点右上角「一键排餐」排好一周，或试试「清冰箱」' : undefined" />
       <view v-for="kind in mealTypes" :key="kind" class="meal-layout">
-        <view class="meal-time">{{ meals[kind] }}</view>
-        <view class="card meal-card">
+        <view class="meal-time">
+          <text class="numeric meal-clock">{{ mealClocks[kind] }}</text>
+          <text class="meal-kind-short">{{ meals[kind] }}</text>
+        </view>
+        <view v-if="!session.elder" class="meal-axis" aria-hidden="true">
+          <view class="axis-dot" :class="dotTone(kind)" />
+          <view class="axis-line" />
+        </view>
+        <view class="card meal-card" :class="mealTone(kind)">
         <view class="row between"
           ><text class="subtitle">{{ meals[kind] }}</text
           ><text class="chip plain">{{
@@ -490,6 +569,39 @@ function saveFeedback() {
           </view>
         </template>
         <view v-if="!dayMeals.some((m) => m.mealType === kind)" class="muted">待排餐</view>
+        </view>
+      </view>
+
+      <view v-if="session.writable" class="quick-grid">
+        <view class="quick-card qc-shop" @tap="goTab('groceries')">
+          <view class="row between">
+            <text class="eyebrow">GROCERY</text>
+            <text class="muted">↗</text>
+          </view>
+          <view class="quick-title">买菜清单</view>
+          <view class="muted">自动合并去重 · 扣除已有库存</view>
+        </view>
+        <view class="quick-card qc-stock" @tap="goTab('inventory')">
+          <view class="row between">
+            <text class="eyebrow">PANTRY</text>
+            <text class="muted">↗</text>
+          </view>
+          <view class="quick-title">山姆与库存</view>
+          <view class="muted">拍单识图入库 · 晚间快速盘点</view>
+        </view>
+      </view>
+
+      <view v-if="session.writable" class="report-anchor row between" @tap="goTab('family')">
+        <view class="grow">
+          <text class="report-kicker">WEEKLY NUTRITION</text>
+          <view class="report-title">一周营养与最爱周报</view>
+          <view class="report-note">查看本周食材多样性、五大类均衡与光盘 TOP3 ›</view>
+        </view>
+        <view class="report-tiles" aria-hidden="true">
+          <view class="report-tile">肉</view>
+          <view class="report-tile">鱼</view>
+          <view class="report-tile">蛋</view>
+          <view class="report-tile">蔬</view>
         </view>
       </view>
     </template>
@@ -642,25 +754,115 @@ function saveFeedback() {
   </TabPage>
 </template>
 <style scoped>
-.calendar { padding: var(--sp-2); }
+.hero-greet { align-items: center; margin-bottom: var(--sp-3); }
+.hero-hello { margin: var(--sp-1) 0; }
+.hero-accent { color: var(--j-accent); }
+.hero-stamp {
+  width: var(--stamp-size); height: var(--stamp-size); flex-shrink: 0;
+  border-radius: var(--r-organic-stamp); background: var(--j-stamp-bg); border: var(--bd-stamp);
+  box-shadow: var(--sh-1); display: flex; flex-direction: column; align-items: center; justify-content: center;
+  transform: rotate(-3deg); color: var(--j-accent);
+}
+.stamp-char { font-family: var(--font-display); font-size: var(--fs-h2); font-weight: var(--fw-semibold); line-height: var(--lh-hero); }
+.stamp-sub { font-size: var(--fs-micro); color: var(--c-ink-2); }
+
+.today-hero {
+  position: relative; overflow: hidden; margin: var(--sp-2) 0 var(--sp-3);
+  padding: var(--sp-4) var(--sp-4) var(--sp-3); border-radius: var(--r-organic-hero);
+  background: var(--j-hero-grad); box-shadow: var(--j-hero-shadow); color: var(--j-on-color);
+  transform: rotate(-0.3deg);
+}
+.mode-elder .today-hero { transform: none; }
+.today-hero-top { align-items: flex-start; gap: var(--sp-2); }
+.today-date-wrap { display: flex; align-items: baseline; gap: var(--sp-2); }
+.today-day-num { font-size: var(--hero-date-size); font-weight: var(--fw-semibold); line-height: var(--lh-hero); }
+.today-date-meta { display: flex; flex-direction: column; font-size: max(var(--fs-caption), var(--reading-min)); line-height: var(--lh-caption); }
+.today-hero-pill {
+  background: var(--j-hero-pill); border: var(--bd-hero-edge); border-radius: var(--r-sm);
+  padding: var(--sp-1) var(--sp-2); display: flex; flex-direction: column; align-items: flex-end; max-width: 58%;
+}
+.hero-pill-k { font-size: max(var(--fs-micro), var(--reading-min)); opacity: .9; }
+.hero-pill-v { font-family: var(--font-display); font-size: max(var(--fs-sub), var(--reading-min)); font-weight: var(--fw-semibold); }
+.today-hero-tip {
+  margin-top: var(--sp-3); padding-top: var(--sp-2); border-top: var(--bd-hero-edge);
+  display: flex; align-items: flex-start; gap: var(--sp-1); font-size: max(var(--fs-caption), var(--reading-min));
+}
+.today-hero-actions { margin-top: var(--sp-3); }
+.hero-btn-solid {
+  background: var(--j-on-color); color: var(--c-brand); border-color: var(--j-on-color);
+  font-weight: var(--fw-semibold);
+}
+.hero-btn-ghost {
+  background: var(--j-hero-pill); color: var(--j-on-color); border: var(--bd-hero-edge);
+}
+
+.calendar { padding: var(--sp-2); background: var(--j-week-bg); }
 .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--sp-1); margin-top: var(--sp-2); }
-.days button { flex-direction: column; padding: var(--sp-1) 0; position: relative; min-width: 0; border: none; border-radius: var(--r-sm); }
-.dot { width: var(--calendar-dot); height: var(--calendar-dot); background: var(--c-ok); border-radius: var(--r-pill); }
-.strong .dot { background: var(--c-on-strong); }
+.days button { flex-direction: column; padding: var(--sp-1) 0; position: relative; min-width: 0; border: none; border-radius: var(--r-sm); background: transparent; }
+.days button.day-selected { background: var(--c-brand); color: var(--j-on-color); box-shadow: var(--j-hero-shadow); transform: translateY(calc(var(--sp-1) * -0.5)); }
+.mode-elder .days button.day-selected { background: var(--c-ink); box-shadow: none; transform: none; }
+.dot { width: var(--calendar-dot); height: var(--calendar-dot); background: var(--c-brand); border-radius: var(--r-pill); }
+.day-selected .dot { background: var(--j-on-color); }
 .dot.red { background: var(--c-danger); }
+
 .weekgrid { display: grid; grid-template-columns: var(--sp-6) repeat(7, minmax(0, 1fr)); gap: var(--sp-1); }
 .weekgrid view { background: var(--c-surface); padding: var(--sp-1); font-size: max(var(--fs-caption), var(--reading-min)); overflow-wrap: anywhere; }
 .weekgrid .week-empty { background: transparent; border: var(--bd-hair); border-style: dashed; }
 .weekgrid .week-conflict { background: var(--c-danger-soft); color: var(--c-danger); }
 .weekgrid .week-duplicate { background: var(--c-warn-soft); color: var(--c-warn); }
-.meal-layout { display: grid; grid-template-columns: var(--sp-10) minmax(0, 1fr); gap: var(--sp-2); align-items: start; }
-.meal-time { padding-top: var(--sp-5); color: var(--c-ink-2); font-family: var(--font-display); font-size: var(--fs-caption); }
-.meal-card { padding: var(--sp-3); }
+
+.meal-layout { display: grid; grid-template-columns: var(--meal-time-col) var(--axis-col) minmax(0, 1fr); gap: var(--sp-1); align-items: stretch; }
+.meal-time { padding-top: var(--sp-4); display: flex; flex-direction: column; color: var(--c-ink-2); }
+.meal-clock { font-size: var(--fs-caption); font-weight: var(--fw-semibold); }
+.meal-kind-short { font-size: var(--fs-micro); }
+.meal-axis { display: flex; flex-direction: column; align-items: center; }
+.axis-dot { width: var(--axis-dot); height: var(--axis-dot); border-radius: var(--r-pill); margin-top: var(--sp-5); flex-shrink: 0; }
+.axis-line { width: var(--axis-line); flex: 1; background: var(--c-line); margin-top: var(--sp-1); }
+.dot-breakfast { background: var(--j-dot-breakfast); }
+.dot-lunch { background: var(--j-dot-lunch); }
+.dot-dinner { background: var(--j-dot-dinner); }
+.dot-snack { background: var(--j-dot-snack); }
+
+.meal-card { padding: var(--sp-3); border-radius: var(--r-organic-meal); margin: var(--sp-2) 0; }
+.mc-breakfast { background: var(--j-mc-breakfast); }
+.mc-lunch { background: var(--j-mc-lunch); }
+.mc-dinner { background: var(--j-mc-dinner); }
+.mc-snack { background: var(--j-mc-snack); }
+
 .mode-elder .meal-layout { display: block; }
 .mode-elder .meal-time { display: none; }
 .dish { border-top: var(--bd-hair); padding: var(--sp-3) 0; }
+.dish.danger { border: var(--bd-danger); border-radius: var(--r-sm); padding: var(--sp-2); margin: var(--sp-2) 0; }
 .dinner { margin: var(--sp-3) 0 var(--sp-1); }
 .dinner-caption { position: absolute; inset: 0; display: flex; align-items: flex-end; padding: var(--sp-2); background: var(--img-overlay); }
+
+.quick-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); margin: var(--sp-4) 0; }
+.quick-card {
+  padding: var(--sp-3); border-radius: var(--r-organic-quick); border: var(--bd-hair);
+  display: flex; flex-direction: column; gap: var(--sp-1);
+}
+.qc-shop { background: var(--j-quick-shop-grad); box-shadow: var(--j-quick-shop-shadow); }
+.qc-stock { background: var(--j-quick-stock-grad); box-shadow: var(--j-quick-stock-shadow); transform: rotate(0.5deg); }
+.quick-title { font-family: var(--font-display); font-size: var(--fs-h2); font-weight: var(--fw-semibold); color: var(--c-ink); }
+
+.report-anchor {
+  margin: var(--sp-4) 0 var(--sp-2); padding: var(--sp-4); border-radius: var(--r-organic-quick);
+  background: var(--j-report); box-shadow: var(--j-report-shadow); color: var(--j-on-color);
+  align-items: center; gap: var(--sp-3);
+}
+.report-kicker {
+  display: inline-block; padding: var(--sp-1) var(--sp-2); border: var(--bd-hero-edge); border-radius: var(--r-pill);
+  color: var(--j-report-accent); font-family: var(--font-num); font-size: var(--fs-micro); letter-spacing: var(--ls-overline);
+}
+.report-title { margin-top: var(--sp-2); font-family: var(--font-display); font-size: var(--fs-h2); font-weight: var(--fw-semibold); }
+.report-note { margin-top: var(--sp-1); font-size: var(--fs-caption); color: var(--j-report-muted); }
+.report-tiles { display: grid; grid-template-columns: repeat(2, var(--tile-size)); gap: var(--sp-1); transform: rotate(4deg); flex-shrink: 0; }
+.report-tile {
+  width: var(--tile-size); height: var(--tile-size); border-radius: var(--r-xs);
+  background: var(--j-report-tile); color: var(--j-report); box-shadow: var(--j-tile-shadow);
+  display: flex; align-items: center; justify-content: center; font-weight: var(--fw-semibold); font-size: var(--fs-caption);
+}
+
 .adjust { background: var(--c-surface-raised); flex-wrap: nowrap; }
 .adjust input { margin: 0; }
 .share { height: 45vh; }

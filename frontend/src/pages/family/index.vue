@@ -309,10 +309,10 @@ async function subscribe() {
         ><button :disabled="busy || week >= monday()" @tap="moveWeek(1)">下一周</button></view
       >
       <StateBlock v-if="!review.hasMeals" title="本周还没有排餐记录，排好菜单后这里会自动生成营养均衡与最爱榜单" />
-      <view class="card">
-        <view class="eyebrow">宝宝本周吃了</view>
-        <view class="row"><text class="hero-num numeric">{{ review.ingredientDiversityCount ?? '—' }}</text><text>种食材</text></view>
-        <view
+      <view class="card review-hero">
+        <view class="review-eyebrow">WEEKLY NUTRITION · 宝宝本周吃了</view>
+        <view class="row"><text class="hero-num numeric">{{ review.ingredientDiversityCount ?? '—' }}</text><text class="review-unit">种食材</text></view>
+        <view class="review-delta"
           >较上周
           {{
             review.diversityDeltaFromLastWeek === null
@@ -321,7 +321,7 @@ async function subscribe() {
           }}</view
         >
         <view class="row"
-          ><text v-for="tag in review.ingredientTags" :key="tag" class="chip">{{ tag }}</text></view
+          ><text v-for="tag in review.ingredientTags" :key="tag" class="chip review-tag">{{ tag }}</text></view
         >
       </view>
       <view class="card">
@@ -425,7 +425,11 @@ async function subscribe() {
   </TabPage>
 </template>
 <style scoped>
-.hero-num { font-size: var(--fs-hero); line-height: var(--lh-hero); }
+.review-hero { background: var(--j-report); color: var(--j-on-color); border-color: var(--j-report); box-shadow: var(--j-report-shadow); border-radius: var(--r-organic-quick); }
+.review-eyebrow { color: var(--j-report-accent); font-family: var(--font-num); font-size: var(--fs-caption); letter-spacing: var(--ls-overline); }
+.review-unit, .review-delta { color: var(--j-report-muted); }
+.review-tag { background: var(--j-hero-pill); color: var(--j-on-color); border: var(--bd-hero-edge); }
+.hero-num { font-size: var(--fs-hero); line-height: var(--lh-hero); color: var(--j-report-accent); }
 .ranks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); }
 .ranks .card { padding: var(--sp-3); }
 .ranks .subtitle { font-size: var(--fs-h3); }
