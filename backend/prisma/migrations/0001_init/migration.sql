@@ -2,7 +2,7 @@
 -- 宝宝每日食谱微信小程序 V1.0 数据库 Schema 契约（标准 MySQL 8.0）
 -- Delivery Order: DO-2026-0004 | Version: 1.0.0
 -- Rule:
---   1. 标准 MySQL 8.0 语法（utf8mb4_0900_ai_ci），同时兼容微信云托管 MySQL 与自建 MySQL；
+--   1. 标准 MySQL 8.0 语法（utf8mb4_unicode_ci），同时兼容微信云托管 MySQL 与自建 MySQL；
 --   2. 全部家庭业务表强制携带 family_id 实现多租户隔离；
 --   3. 菜单与库存带乐观锁 version 字段，历史菜单保留 dish_snapshot_json 防止删菜影响周回顾。
 -- ============================================================================
@@ -16,7 +16,7 @@ CREATE TABLE users (
     avatar_url      VARCHAR(512) NOT NULL DEFAULT '',
     created_at      DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     updated_at      DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 2. 家庭共享空间（多租户根实体）
 CREATE TABLE families (
@@ -27,7 +27,7 @@ CREATE TABLE families (
     created_at      DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     updated_at      DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
     CONSTRAINT fk_families_creator FOREIGN KEY (creator_user_id) REFERENCES users(id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 3. 家庭成员关系表（支持一用户多家庭 & 平等夫妻管理员 / 只读长辈阿姨）
 CREATE TABLE family_members (
@@ -41,7 +41,7 @@ CREATE TABLE family_members (
     KEY idx_fm_user (user_id),
     CONSTRAINT fk_fm_family FOREIGN KEY (family_id) REFERENCES families(id) ON DELETE CASCADE,
     CONSTRAINT fk_fm_user   FOREIGN KEY (user_id)   REFERENCES users(id)    ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 4. 家庭邀请码记录（支持按角色生成可分享邀请卡片）
 CREATE TABLE family_invites (
@@ -56,7 +56,7 @@ CREATE TABLE family_invites (
     used_at         DATETIME(3)  NULL,
     created_at      DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     CONSTRAINT fk_fi_family FOREIGN KEY (family_id) REFERENCES families(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 5. 宝宝档案（1:N 预留多宝宝扩展，一期每家庭默认活跃 1 个宝宝）
 CREATE TABLE babies (
@@ -73,7 +73,7 @@ CREATE TABLE babies (
     updated_at              DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
     KEY idx_babies_family (family_id),
     CONSTRAINT fk_babies_family FOREIGN KEY (family_id) REFERENCES families(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 6. 大人晚餐偏好（仅晚餐）
 CREATE TABLE adult_preferences (
@@ -85,7 +85,7 @@ CREATE TABLE adult_preferences (
     taboo_ingredients_json JSON       NOT NULL,                 -- ["香菜", ...]
     updated_at            DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
     CONSTRAINT fk_ap_family FOREIGN KEY (family_id) REFERENCES families(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 7. 平台标准食材词典（归一化去重、营养五大类、过敏原精准匹配核心）
 CREATE TABLE ingredients (
@@ -96,7 +96,7 @@ CREATE TABLE ingredients (
     is_basic_seasoning BOOLEAN      NOT NULL DEFAULT FALSE,
     is_core_shared     BOOLEAN      NOT NULL DEFAULT FALSE, -- 是否可作为晚餐一锅出核心复用食材
     default_frozen     BOOLEAN      NOT NULL DEFAULT FALSE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 8. 食材同义词/别名映射表（如 "有机西兰花" -> "西兰花", "猪肋排" -> "排骨"）
 CREATE TABLE ingredient_aliases (
@@ -104,7 +104,7 @@ CREATE TABLE ingredient_aliases (
     ingredient_id BIGINT      NOT NULL,
     alias_name    VARCHAR(64) NOT NULL UNIQUE,
     CONSTRAINT fk_ia_ing FOREIGN KEY (ingredient_id) REFERENCES ingredients(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 9. 家庭轻量化三档库存（带乐观锁防夫妻并发覆盖）
 CREATE TABLE family_inventory (
@@ -124,7 +124,7 @@ CREATE TABLE family_inventory (
     KEY idx_inv_family_status (family_id, status, updated_at DESC),
     CONSTRAINT fk_inv_family FOREIGN KEY (family_id)     REFERENCES families(id)    ON DELETE CASCADE,
     CONSTRAINT fk_inv_ing    FOREIGN KEY (ingredient_id) REFERENCES ingredients(id) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 10. 菜谱库（family_id IS NULL 为平台精选基础库；非 NULL 为自家菜谱库）
 CREATE TABLE recipes (
@@ -151,7 +151,7 @@ CREATE TABLE recipes (
     updated_at          DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
     KEY idx_recipes_family (family_id, deleted_at),
     CONSTRAINT fk_recipes_family FOREIGN KEY (family_id) REFERENCES families(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 11. 每日五餐计划（每家庭每天每餐次唯一，带乐观锁 version）
 CREATE TABLE meal_plans (
@@ -170,7 +170,7 @@ CREATE TABLE meal_plans (
     UNIQUE KEY uk_meal_family_date_type (family_id, plan_date, meal_type),
     KEY idx_meal_family_date (family_id, plan_date),
     CONSTRAINT fk_meal_family FOREIGN KEY (family_id) REFERENCES families(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 12. 餐次菜品明细（含快照，保证删自家菜谱不影响历史周回顾）
 CREATE TABLE meal_plan_dishes (
@@ -189,7 +189,7 @@ CREATE TABLE meal_plan_dishes (
     CONSTRAINT fk_mpd_family FOREIGN KEY (family_id)    REFERENCES families(id)   ON DELETE CASCADE,
     CONSTRAINT fk_mpd_plan   FOREIGN KEY (meal_plan_id) REFERENCES meal_plans(id) ON DELETE CASCADE,
     CONSTRAINT fk_mpd_recipe FOREIGN KEY (recipe_id)    REFERENCES recipes(id)    ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 13. 双向吃后反馈（宝宝/大人分别记录）
 CREATE TABLE meal_feedbacks (
@@ -208,7 +208,7 @@ CREATE TABLE meal_feedbacks (
     KEY idx_fb_family_time (family_id, created_at DESC),
     CONSTRAINT fk_fb_family FOREIGN KEY (family_id)         REFERENCES families(id)        ON DELETE CASCADE,
     CONSTRAINT fk_fb_dish   FOREIGN KEY (meal_plan_dish_id) REFERENCES meal_plan_dishes(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 14. 买菜清单临时手动补充项 & 已有项强行移回待购记录
 CREATE TABLE grocery_manual_items (
@@ -222,7 +222,7 @@ CREATE TABLE grocery_manual_items (
     created_at   DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     KEY idx_gmi_family (family_id),
     CONSTRAINT fk_gmi_family FOREIGN KEY (family_id) REFERENCES families(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 15. 微信一次性订阅提醒配置与推送额度记账
 CREATE TABLE reminder_settings (
@@ -242,7 +242,7 @@ CREATE TABLE reminder_settings (
     UNIQUE KEY uk_rem_family_user (family_id, user_id),
     CONSTRAINT fk_rem_family FOREIGN KEY (family_id) REFERENCES families(id) ON DELETE CASCADE,
     CONSTRAINT fk_rem_user   FOREIGN KEY (user_id)   REFERENCES users(id)    ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 16. 商业化订阅与权益预留表（阶段一默认免费开放全功能，阶段二零改动启用）
 CREATE TABLE family_subscriptions (
@@ -253,4 +253,4 @@ CREATE TABLE family_subscriptions (
     expired_at         DATETIME(3) NULL,
     updated_at         DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
     CONSTRAINT fk_sub_family FOREIGN KEY (family_id) REFERENCES families(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
