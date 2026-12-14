@@ -742,21 +742,21 @@ a { color: #304783; text-underline-offset: 4px }
 <body>
 <main class="review">
   <header class="review-head">
-    <div><h1>餐桌手账 · 四套配色</h1><p>同一版式，点选颜色实时对照</p></div>
+    <div><h1>餐桌手账 · 烤杏与钢蓝</h1><p>定稿配色，点选色板可对照其他方案</p></div>
     <div class="tools" aria-label="状态演示">
       <button id="elder-mode" type="button" aria-controls="phone" aria-pressed="false">长辈大字</button>
       <button id="allergy-mode" type="button" aria-controls="allergy" aria-pressed="false">过敏冲突</button>
     </div>
   </header>
   <div class="swatches" role="group" aria-label="选择配色">
-<button class="swatch" data-choice="celadon" aria-pressed="true"><span class="swatch-paint" style="background:linear-gradient(90deg,#F4F8F5 0 25%,#287568 25% 68%,#EDD5BD 68% 100%)"></span><span class="swatch-label">青釉与杏仁<span class="swatch-mark" aria-hidden="true">✓</span></span></button>
+<button class="swatch" data-choice="celadon" aria-pressed="false"><span class="swatch-paint" style="background:linear-gradient(90deg,#F4F8F5 0 25%,#287568 25% 68%,#EDD5BD 68% 100%)"></span><span class="swatch-label">青釉与杏仁<span class="swatch-mark" aria-hidden="true">✓</span></span></button>
 <button class="swatch" data-choice="fig" aria-pressed="false"><span class="swatch-paint" style="background:linear-gradient(90deg,#FAF7F8 0 25%,#855274 25% 68%,#EEDDC0 68% 100%)"></span><span class="swatch-label">无花果与香槟<span class="swatch-mark" aria-hidden="true">✓</span></span></button>
 <button class="swatch" data-choice="cobalt" aria-pressed="false"><span class="swatch-paint" style="background:linear-gradient(90deg,#F5F7FC 0 25%,#485DB1 25% 68%,#EFE4A9 68% 100%)"></span><span class="swatch-label">钴蓝与柚皮<span class="swatch-mark" aria-hidden="true">✓</span></span></button>
-<button class="swatch" data-choice="copper" aria-pressed="false"><span class="swatch-paint" style="background:linear-gradient(90deg,#FBFAF7 0 25%,#945B2E 25% 68%,#D3E2EC 68% 100%)"></span><span class="swatch-label">烤杏与钢蓝<span class="swatch-mark" aria-hidden="true">✓</span></span></button>
+<button class="swatch" data-choice="copper" aria-pressed="true"><span class="swatch-paint" style="background:linear-gradient(90deg,#FBFAF7 0 25%,#945B2E 25% 68%,#D3E2EC 68% 100%)"></span><span class="swatch-label">烤杏与钢蓝<span class="swatch-mark" aria-hidden="true">✓</span></span></button>
   </div>
 
   <div class="stage">
-    <div class="phone-wrap palette-canvas" id="phone" data-palette="celadon" aria-label="宝宝每日食谱手账色彩预览">
+    <div class="phone-wrap palette-canvas" id="phone" data-palette="copper" aria-label="宝宝每日食谱手账色彩预览">
       <div class="blob blob-1"></div>
       <div class="blob blob-2"></div>
 
@@ -1057,7 +1057,7 @@ allergyMode.addEventListener("click", () => {
   document.querySelector("#diet-status").textContent = enabled ? "早餐有过敏冲突" : "已避开忌口";
 });
 
-choose("celadon");
+choose(phone.dataset.palette);
 
 </script>
 </body>

@@ -8,10 +8,10 @@ const tabs = computed(() => visibleTabs(!!session.elder))
 function navigate(key: string) { uni.switchTab({ url: '/pages/' + key + '/index' }) }
 </script>
 <template>
-  <view v-if="session.ready && session.user?.hasFamily" class="tabs">
+  <view v-if="session.user?.hasFamily" class="tabs">
     <button v-for="tab in tabs" :key="tab.key" :class="{ active: tab.key === current }"
       :aria-label="tab.label" @tap="navigate(tab.key)">
-      <view class="tab-pill"><LineIcon :name="tab.key" /></view>
+      <view class="tab-pill"><LineIcon :name="tab.key" :tone="tab.key === current ? 'brand' : 'muted'" /></view>
       <text>{{ tab.label }}</text>
     </button>
   </view>

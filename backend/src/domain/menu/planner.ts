@@ -163,6 +163,9 @@ export function scoreRecipe(
     const recent = opts.usage.recentGroups(date);
     for (const g of r.groups) if ((g === 'RED_MEAT' || g === 'WHITE_MEAT' || g === 'FISH_SHRIMP') && !recent.has(g)) s += W.NEW_PROTEIN_GROUP;
   }
+  if (target === 'BABY' && ctx.restrictionsAt(date).ageMonths >= 12 && r.minAgeMonths <= 8 && /泥|糊/.test(r.name)) {
+    s -= 45;
+  }
   s += hash32(`${opts.seed}|${r.id}|${date}|${meal}|${target}`) % 7;
   return s;
 }

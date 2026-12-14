@@ -1,10 +1,12 @@
 /* Product layout tokens extending Copper & Steel Blue handjournal Tokens v2.0. */
 page, .tk-root {
   --layout-max: 480px;
-  --tab-space: 148rpx;
-  --action-reserve: 280rpx;
+  --tab-space: max(176rpx, 92px);
+  --action-reserve: max(336rpx, 176px);
   --textarea-height: 192rpx;
   --img-thumb-small: 88rpx;
+  --img-detail-height: 460rpx;
+  --img-dinner-height: 300rpx;
   --img-ratio-dinner: 2.2 / 1;
   --icon-size: 38rpx;
   --icon-large: 44rpx;
@@ -29,6 +31,7 @@ page, .tk-root {
   --button-min: 0px;
 }
 .tk-root.mode-elder {
+  --tab-space: max(204rpx, 108px);
   --reading-min: 18px;
   --dish-min: 21px;
   --button-min: 56px;

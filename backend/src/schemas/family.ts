@@ -18,7 +18,7 @@ const birthDate = dateStr;
 
 export const FamilyCreateSchema = z.object({
   familyName: z.string().trim().max(32, '家庭名称最多 32 字').optional(),
-  creatorRelationLabel: z.string().trim().min(1).max(16).optional(),
+  creatorRelationLabel: z.string().trim().min(1, '请填写家庭称呼').max(16, '家庭称呼最多 16 字').optional(),
   babyNickname,
   babyBirthDate: birthDate,
   seasoningStage: seasoningStageEnum,

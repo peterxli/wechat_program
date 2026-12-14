@@ -58,7 +58,7 @@ export function registerGroceries(reg: RouteRegistrar, deps: AppDeps) {
 }
 
 export function registerInventory(reg: RouteRegistrar, deps: AppDeps) {
-  reg('get', '/inventory', { auth: 'member' }, async (c) => {
+  reg('get', '/inventory', { auth: 'admin' }, async (c) => {
     const q = c.req.query as { category?: string; status?: string; keyword?: string };
     const category = q.category ? parseWith(storageCategoryEnum, q.category) : undefined;
     const status = q.status ? parseWith(inventoryStatusEnum, q.status) : undefined;

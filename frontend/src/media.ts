@@ -97,6 +97,9 @@ async function uploadSelected(src: string, bizType: ImageUpload['bizType']) {
     [1200, 45],
     [1080, 40],
     [800, 35],
+    [640, 30],
+    [480, 25],
+    [360, 20],
   ]) {
     const ratio = Math.min(1, maxSide / Math.max(size.width, size.height))
     const bytes = await compress(
@@ -113,19 +116,33 @@ async function uploadSelected(src: string, bizType: ImageUpload['bizType']) {
 }
 
 export async function chooseAndUpload(count: number, bizType: ImageUpload['bizType']) {
-  const paths = await new Promise<string[]>((resolve, reject) =>
+  const paths = await new Promise<string[]>((resolve, reject) => {
+    const onFail = (x: { errMsg?: string }) =>
+      reject(
+        new Error(
+          x.errMsg?.includes('cancel') ? '已取消选择图片' : '无法打开相机或相册，请检查隐私授权',
+        ),
+      )
+    // #ifdef MP-WEIXIN
+    if (typeof wx !== 'undefined' && typeof wx.chooseMedia === 'function') {
+      wx.chooseMedia({
+        count,
+        mediaType: ['image'],
+        sourceType: ['camera', 'album'],
+        sizeType: ['compressed', 'original'],
+        success: (x) => resolve((x.tempFiles || []).map((f) => f.tempFilePath).filter(Boolean)),
+        fail: onFail,
+      })
+      return
+    }
+    // #endif
     uni.chooseImage({
       count,
       sourceType: ['camera', 'album'],
       success: (x) => resolve(Array.isArray(x.tempFilePaths) ? x.tempFilePaths : [x.tempFilePaths]),
-      fail: (x) =>
-        reject(
-          new Error(
-            x.errMsg.includes('cancel') ? '已取消选择图片' : '无法打开相机或相册，请检查隐私授权',
-          ),
-        ),
-    }),
-  )
+      fail: onFail,
+    })
+  })
   const urls: string[] = []
   try {
     for (const src of paths) urls.push(await uploadSelected(src, bizType))

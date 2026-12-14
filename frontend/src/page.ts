@@ -6,9 +6,7 @@ import { useSession } from './stores/session'
 export function openTab(load: () => Promise<void>, admin = false) {
   const session = useSession()
   async function show() {
-    // #ifdef H5
     uni.hideTabBar({ animation: false, fail: () => {} })
-    // #endif
     if (!(await session.refresh())) return
     if (session.inviteToken || !session.user?.hasFamily) {
       uni.navigateTo({ url: '/pages/onboarding/index' })

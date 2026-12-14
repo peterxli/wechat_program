@@ -83,15 +83,27 @@ export class CloudContainerTransport implements TransportAdapter {
         config: { env: this.env },
         path: '/api/v1' + path,
         method,
+        timeout: 30000,
         header: { 'X-WX-SERVICE': this.service },
         data,
         success: resolve,
-        fail: (error) =>
+        fail: (error) => {
+          const err = error as { errCode?: number; errMsg?: string }
+          if (err.errCode === -606001) {
+            reject(new Error('图片上传请求过大，请重新选图'))
+            return
+          }
+          const msg = String(err.errMsg || '')
+          const isOffline =
+            /fail\s*(net|network|offline|disconnected|resolve|connect)|ERR_INTERNET_DISCONNECTED|ERR_NAME_NOT_RESOLVED/i.test(
+              msg,
+            )
           reject(
-            (error as { errCode?: number }).errCode === -606001
-              ? new Error('图片上传请求过大，请重新选图')
-              : networkError(),
-          ),
+            isOffline
+              ? networkError()
+              : new Error(msg.includes('timeout') ? '服务响应较慢，请稍后再试' : '服务暂时繁忙，请稍后重试'),
+          )
+        },
       }),
     )
   }

@@ -18,7 +18,7 @@ const steps = computed(() => props.dish.steps.split(/\n+/).map(step => step.trim
 <template>
   <FoodImage :src="dish.imageUrl" :name="dish.name" variant="detail">
     <button v-if="editablePhoto" class="image-source small" @tap="$emit('photo')">
-      <LineIcon name="camera" /> {{ label ? label + ' · ' : '' }}{{ source === 'USER_PHOTO' ? '重新拍' : '换成自家照片' }}
+      <LineIcon name="camera" tone="light" /> {{ label ? label + ' · ' : '' }}{{ source === 'USER_PHOTO' ? '重新拍' : '换成自家照片' }}
     </button>
     <text v-else-if="label && dish.imageUrl" class="image-source">{{ label }}</text>
   </FoodImage>

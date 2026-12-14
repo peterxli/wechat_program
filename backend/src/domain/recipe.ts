@@ -71,6 +71,8 @@ export function classifyRole(r: Pick<RecipeModel, 'name' | 'mealTypes' | 'ingred
   const onlySnackMeals = r.mealTypes.every((m) => m === 'AM_SNACK' || m === 'PM_SNACK');
   const hasProtein = r.groups.has('RED_MEAT') || r.groups.has('WHITE_MEAT') || r.groups.has('FISH_SHRIMP');
   if (allStaple) return 'STAPLE';
+  if (/馄饨|水饺/.test(r.name)) return 'STAPLE';
+  if (/鸡蛋羹|蒸蛋羹/.test(r.name) && r.mealTypes.includes('BREAKFAST')) return 'VEG_EGG';
   if (/汤|羹/.test(r.name)) return 'SOUP';
   if (!hasProtein && /粥|饭|小面|面条|馒头|花卷|吐司|包子|糊/.test(r.name)) return 'STAPLE';
   if (hasProtein) return 'PROTEIN';

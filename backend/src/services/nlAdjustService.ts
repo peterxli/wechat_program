@@ -180,8 +180,13 @@ export async function previewNlAdjust(deps: AppDeps, fam: FamilyCtx, instruction
         notes.push(`${monthDay(op.date)}还没有晚餐菜单，已忽略主食调整`);
         continue;
       }
-      markTouched(d);
       if (!op.on) {
+        const hasAdultStaple = d.dishes.some((x) => x.target === 'ADULT' && x.recipe.role === 'STAPLE');
+        if (!d.adultIncludeStaple && !hasAdultStaple) {
+          notes.push(`${monthDay(op.date)}晚餐大人本就不用做主食，未做变更`);
+          continue;
+        }
+        markTouched(d);
         for (const x of [...d.dishes]) {
           if (x.target === 'ADULT' && x.recipe.role === 'STAPLE') {
             if (x.dishId) d.removed.push(x.dishId);
@@ -190,8 +195,14 @@ export async function previewNlAdjust(deps: AppDeps, fam: FamilyCtx, instruction
         }
         d.adultIncludeStaple = false;
       } else {
+        const hasAdultStaple = d.dishes.some((x) => x.target === 'ADULT' && x.recipe.role === 'STAPLE');
+        if (d.adultIncludeStaple && hasAdultStaple) {
+          notes.push(`${monthDay(op.date)}晚餐大人本就含主食，未做变更`);
+          continue;
+        }
+        markTouched(d);
         d.adultIncludeStaple = true;
-        if (!d.dishes.some((x) => x.target === 'ADULT' && x.recipe.role === 'STAPLE')) {
+        if (!hasAdultStaple) {
           const s = pickNew(d, 'ADULT', (r) => r.role === 'STAPLE', false, new Set());
           if (s) addDish(d, s, 'ADULT');
         }
@@ -226,7 +237,7 @@ export async function previewNlAdjust(deps: AppDeps, fam: FamilyCtx, instruction
       const best = safe.sort((a, b) => match(b) - match(a) || scoreRecipe(ctx, b, op.target, d.mealType, d.date, { preferInventory: true, seed: 'nl', usage }) - scoreRecipe(ctx, a, op.target, d.mealType, d.date, { preferInventory: true, seed: 'nl', usage }))[0]!;
       addDish(d, best, op.target);
     } else if (op.kind === 'REPLACE') {
-      const fromR = buildRestriction(op.from, deps.dict);
+      const fromR = op.from ? buildRestriction(op.from, deps.dict) : null;
       const toStd = op.to ? deps.dict.resolve(op.to).stdName : null;
       const targets: Array<DraftMeal> = [];
       const mealsToCheck = op.meal ? [op.meal] : [...MEAL_TYPES];
@@ -235,15 +246,20 @@ export async function previewNlAdjust(deps: AppDeps, fam: FamilyCtx, instruction
         if (d) targets.push(d);
       }
       let hit = 0;
+      const hasTo = (r: RecipeModel) => !toStd || r.stdSet.has(toStd) || r.ingredients.some((i) => (op.to ? i.name.includes(op.to) : false)) || (op.to ? r.name.includes(op.to) : false);
       for (const d of targets) {
-        for (const x of d.dishes.filter((y) => (op.target ? y.target === op.target : true))) {
-          const contains = x.recipe.ingredients.some((i) => fromR.matchIngredient(i)) || x.recipe.name.includes(op.from);
-          if (!contains) continue;
+        const scoped = d.dishes.filter((y) => (op.target ? y.target === op.target : true));
+        const candidatesToReplace = fromR
+          ? scoped.filter((x) => x.recipe.ingredients.some((i) => fromR.matchIngredient(i)) || x.recipe.name.includes(op.from))
+          : scoped.length
+            ? [scoped.find((x) => x.recipe.role === 'PROTEIN') ?? scoped.find((x) => x.recipe.role !== 'STAPLE' && x.recipe.role !== 'FRUIT') ?? scoped[0]!]
+            : [];
+        for (const x of candidatesToReplace) {
           hit++;
-          const hasTo = (r: RecipeModel) => !toStd || r.stdSet.has(toStd) || r.ingredients.some((i) => (op.to ? i.name.includes(op.to) : false));
-          const notFrom = (r: RecipeModel) => !r.ingredients.some((i) => fromR.matchIngredient(i)) && !r.name.includes(op.from);
+          const notFrom = (r: RecipeModel) => !fromR || (!r.ingredients.some((i) => fromR.matchIngredient(i)) && !r.name.includes(op.from));
           let rep = pickNew(d, x.target, (r) => r.role === x.recipe.role && hasTo(r) && notFrom(r), true, new Set(), x);
           if (!rep && op.to) rep = pickNew(d, x.target, (r) => hasTo(r) && notFrom(r) && r.role !== 'STAPLE' && r.role !== 'FRUIT', true, new Set(), x);
+          if (!rep && op.to) rep = pickNew(d, x.target, (r) => hasTo(r) && notFrom(r), true, new Set(), x);
           if (!rep && !op.to) rep = pickNew(d, x.target, (r) => notFrom(r) && r.role === x.recipe.role, true, new Set(), x);
           if (!rep) {
             notes.push(`没有找到同时满足「${op.to ?? '安全替代'}」且合规的菜替换「${x.recipe.name}」`);
@@ -253,7 +269,7 @@ export async function previewNlAdjust(deps: AppDeps, fam: FamilyCtx, instruction
           addDish(d, rep, x.target, x);
         }
       }
-      if (hit === 0) notes.push(`${monthDay(op.date)}的菜单里没有找到含「${op.from}」的菜`);
+      if (hit === 0) notes.push(op.from ? `${monthDay(op.date)}的菜单里没有找到含「${op.from}」的菜` : `${monthDay(op.date)}还没有对应餐次的菜单`);
     } else if (op.kind === 'FLAVOR') {
       const d = draftOf(op.date, op.meal);
       if (!d || d.mealType !== 'DINNER') {

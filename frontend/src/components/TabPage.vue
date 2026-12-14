@@ -17,12 +17,12 @@ const { themeClass, elder } = useTheme()
       <OfflineBar @retry="$emit('retry')" />
       <template v-if="session.ready && session.user?.hasFamily && (!admin || !elder)">
         <slot />
-        <TabNav :current="current" />
       </template>
       <StateBlock v-else-if="session.pending" loading />
       <StateBlock v-else-if="!session.ready" title="家庭信息暂未加载">
         <button class="primary" @tap="$emit('retry')">重试</button>
       </StateBlock>
+      <TabNav v-if="session.user?.hasFamily" :current="current" />
     </view>
   </view>
 </template>

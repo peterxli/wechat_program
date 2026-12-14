@@ -111,6 +111,9 @@ function scanRawItems(raw: string): RawItem[] {
   for (const line0 of lines) {
     let line = line0.trim();
     if (!line) continue;
+    // 剥离前置日期/星期修饰（如「周四宝宝午饭：…」「明天晚餐：…」）
+    line = line.replace(/^(?:今天|今日|明天|明日|后天|下?周[一二三四五六日天]|星期[一二三四五六日天]|\d{1,2}月\d{1,2}[日号])\s*[，,：:]?\s*/, '').trim();
+    if (!line) continue;
     // 「晚餐 宝宝饭：…」「午餐：A、B」：先吸收餐次前缀
     const mealPrefix = line.match(/^(早餐|早饭|午餐|午饭|中午|晚餐|晚饭|晚上|加餐)\s*[：:，,]?\s*(.*)$/);
     if (mealPrefix && !/^(菜单|来啦)/.test(mealPrefix[2] ?? '')) {

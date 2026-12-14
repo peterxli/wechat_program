@@ -1,13 +1,25 @@
 <script setup lang="ts">
-defineProps<{ label: string; options: Record<string, string>; modelValue: string }>();
+import { computed } from 'vue';
+
+const props = defineProps<{
+  label: string;
+  options: Record<string, string> | ReadonlyArray<readonly [string, string]>;
+  modelValue: string;
+}>();
 defineEmits<{ 'update:modelValue': [string] }>();
+
+const entries = computed(() =>
+  Array.isArray(props.options)
+    ? (props.options as ReadonlyArray<readonly [string, string]>)
+    : Object.entries(props.options),
+);
 </script>
 <template>
   <view class="choice" :class="{ segmented: !label }">
     <text v-if="label">{{ label }}</text>
     <view class="row">
       <button
-        v-for="(name, key) in options"
+        v-for="[key, name] in entries"
         :key="key"
         :class="{ selected: key === modelValue }"
         @tap="$emit('update:modelValue', key)"

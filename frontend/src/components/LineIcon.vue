@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-const props = defineProps<{ name: string }>()
+const props = defineProps<{ name: string; tone?: 'default' | 'brand' | 'light' | 'muted' }>()
 const icons: Record<string, string> = {
   menu: 'M5 3v6a3 3 0 0 0 6 0V3M8 3v18M18 21V3c-2.5 1-4 3.5-4 7v4h4',
   groceries: 'M5 8h14l-1.2 12H6.2L5 8zM9 8V7a3 3 0 0 1 6 0v1',
@@ -19,5 +19,18 @@ const src = computed(() => 'data:image/svg+xml,' + encodeURIComponent(
   (icons[props.name] || icons.recipes) + '"/></svg>',
 ))
 </script>
-<template><image class="line-icon" :src="src" mode="aspectFit" aria-hidden="true" /></template>
-<style scoped>.line-icon { width: var(--icon-size); height: var(--icon-size); flex: none; }</style>
+<template>
+  <image
+    class="line-icon"
+    :class="'tone-' + (tone || 'default')"
+    :src="src"
+    mode="aspectFit"
+    aria-hidden="true"
+  />
+</template>
+<style scoped>
+.line-icon { width: var(--icon-size); height: var(--icon-size); flex: none; }
+.tone-light { filter: brightness(0) invert(1); }
+.tone-muted { opacity: 0.65; }
+.tone-brand { filter: invert(32%) sepia(56%) saturate(720%) hue-rotate(346deg) brightness(92%) contrast(88%); }
+</style>

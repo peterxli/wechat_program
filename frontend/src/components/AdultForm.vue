@@ -1,10 +1,23 @@
 <script setup lang="ts">
+import { ref, watch } from 'vue';
 import { changedValue, inputValue } from '../events';
 import Choice from './Choice.vue';
-import { counts, flavors, split } from '../domain';
+import { countOptions, flavors, split } from '../domain';
 import type { Schemas } from '../api/client';
 const adult = defineModel<Schemas['AdultPreferenceDto']>({ required: true });
 defineProps<{ compact?: boolean; countError?: string }>();
+const tabooDraft = ref(adult.value.tabooIngredients.join('、'));
+watch(
+  () => adult.value.tabooIngredients.join('、'),
+  (joined) => {
+    if (split(tabooDraft.value).join('、') !== joined) tabooDraft.value = joined;
+  },
+);
+function onTabooInput(event: unknown) {
+  const text = inputValue(event);
+  tabooDraft.value = text;
+  adult.value.tabooIngredients = split(text);
+}
 function toggleFlavor(key: Schemas['FlavorTag']) {
   const tags = adult.value.flavorTags;
   adult.value.flavorTags = tags.includes(key) ? tags.filter((x) => x !== key) : [...tags, key];
@@ -15,16 +28,18 @@ function toggleFlavor(key: Schemas['FlavorTag']) {
     <view v-if="!compact" class="muted"
       >大人饭仅安排晚餐（早午饭仅安排宝宝），系统会优先与宝宝晚餐共用核心食材实现一锅出</view
     >
-    <label id="adult-count"
-      >晚餐人数（1–8）<input
+    <view id="adult-count" class="field-group">
+      <text class="field-label">晚餐人数（1–8）</text>
+      <input
         v-model.number="adult.dinerCount"
         type="number"
         :class="{ danger: countError }"
-    /></label>
+      />
+    </view>
     <view v-if="countError" class="danger">{{ countError }}</view>
     <Choice
       label="大人菜数"
-      :options="counts"
+      :options="countOptions"
       :model-value="adult.dishCountRule"
       @update:model-value="adult.dishCountRule = $event as Schemas['DishCountRule']"
     />
@@ -35,8 +50,8 @@ function toggleFlavor(key: Schemas['FlavorTag']) {
         @change="adult.includeStaple = changedValue($event)"
     /></view>
     <template v-if="!compact">
-      <label>口味</label
-      ><view class="row"
+      <text class="field-label">口味</text>
+      <view class="row"
         ><button
           v-for="(name, key) in flavors"
           :key="key"
@@ -46,12 +61,15 @@ function toggleFlavor(key: Schemas['FlavorTag']) {
           {{ name }}
         </button></view
       >
-      <label
-        >大人忌口<input
-          :value="adult.tabooIngredients.join('、')"
+      <view class="field-group">
+        <text class="field-label">大人忌口</text>
+        <input
+          :value="tabooDraft"
           placeholder="用顿号、逗号或空格分隔"
-          @blur="adult.tabooIngredients = split(inputValue($event))"
-      /></label>
+          @input="onTabooInput"
+          @blur="onTabooInput"
+        />
+      </view>
     </template>
   </view>
 </template>

@@ -117,13 +117,17 @@ export function parseInstruction(text: string, today: DateStr, contextDate?: Dat
       continue;
     }
 
-    // 2) A 换成 B
+    // 2) A 换成 B（也支持「宝宝午餐换成牛肉」这类省略原菜名的餐次替换）
     const rep = clause.match(/^(.*?)(?:换成|换为|改成|改为|替换成|替换为|换)(.+)$/);
-    if (rep && cleanFragment(rep[1]!).length > 0 && cleanFragment(rep[2]!).length > 0) {
-      const from = cleanFragment(rep[1]!);
-      const to = cleanFragment(rep[2]!).replace(/(吧|吃|做)$/g, '');
-      ops.push({ kind: 'REPLACE', date, meal: ctxMeal, target: who, from, to });
-      summary.push(`${date}${ctxMeal ? '' : ''} ${who === 'ADULT' ? '大人' : who === 'BABY' ? '宝宝' : ''}「${from}」换成「${to}」`);
+    const repFrom = rep ? cleanFragment(rep[1]!) : '';
+    const repTo = rep ? cleanFragment(rep[2]!).replace(/(吧|吃|做)$/g, '') : '';
+    if (rep && repTo.length > 0 && (repFrom.length > 0 || ctxMeal || who)) {
+      ops.push({ kind: 'REPLACE', date, meal: ctxMeal, target: who, from: repFrom, to: repTo });
+      summary.push(
+        repFrom.length > 0
+          ? `${date} ${who === 'ADULT' ? '大人' : who === 'BABY' ? '宝宝' : ''}「${repFrom}」换成「${repTo}」`
+          : `${date} ${who === 'ADULT' ? '大人' : who === 'BABY' ? '宝宝' : ''}该餐换成含「${repTo}」的菜`,
+      );
       continue;
     }
 

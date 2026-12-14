@@ -46,7 +46,7 @@ export function registerMisc(reg: RouteRegistrar, deps: AppDeps) {
     return weeklyReview(deps, c.family, q.weekStartDate, c.today);
   });
 
-  reg('get', '/reminders/settings', { auth: 'member' }, async (c) => {
+  reg('get', '/reminders/settings', { auth: 'admin' }, async (c) => {
     const r = await getOrCreateReminder(deps, c.family.familyId, c.user.userId);
     return reminderDto(deps, r);
   });
@@ -97,9 +97,9 @@ export function registerMisc(reg: RouteRegistrar, deps: AppDeps) {
     if (!/^[A-Za-z0-9+/]*={0,2}$/.test(b64) || b64.length % 4 === 1) throw E.bad('INVALID_FILE', 'base64Data 不是合法的 Base64 编码');
     if (Math.floor((b64.length * 3) / 4) > MAX_IMAGE_BYTES + 3) throw E.bad('FILE_TOO_LARGE', '单张图片不能超过 10MB', 413);
     const buf = Buffer.from(b64, 'base64');
-    const out = await saveImage(c.user.openid, b.filename, buf);
-    if (out.contentType !== b.contentType) throw E.bad('INVALID_FILE_TYPE', 'contentType 与图片实际类型不一致');
-    return out;
+    const { ext } = validateImageUpload(b.filename, buf);
+    if (CONTENT_TYPE_BY_EXT[ext] !== b.contentType) throw E.bad('INVALID_FILE_TYPE', 'contentType 与图片实际类型不一致');
+    return saveImage(c.user.openid, b.filename, buf);
   });
 
   // 公开读：既可读上传图片（uuid.ext），也可读预置精选图库（curated/<file>）

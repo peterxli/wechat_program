@@ -21,7 +21,8 @@
     {
       "path": "pages/recipes/index",
       "style": {
-        "navigationBarTitleText": "菜谱库"
+        "navigationBarTitleText": "菜谱库",
+        "enablePullDownRefresh": true
       }
     },
     {

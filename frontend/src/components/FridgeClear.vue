@@ -14,6 +14,7 @@ const { busy, run } = useAction();
 const items = ref<Schemas['InventoryItemDto'][]>([]);
 const names = ref<string[]>([]);
 const options = ref<Schemas['FridgeClearOptionDto'][]>([]);
+const searched = ref(false);
 const scope = ref<Schemas['FridgeClearOptionDto']['scope']>('TONIGHT_DINNER_WITH_ADULT');
 const meal = ref<Schemas['MealType']>('DINNER');
 const day = ref(props.selectedDate || dateKey());
@@ -33,6 +34,7 @@ void run(async () => {
 function recommend() {
   void run(async () => {
     if (!names.value.length) return toast('请至少选择一种库存食材');
+    searched.value = false;
     options.value = await api('/menus/fridge-clear/recommend', 'POST', {
       body: {
         ingredientNames: names.value,
@@ -40,11 +42,16 @@ function recommend() {
         targetMealType: scope.value === 'SINGLE_MEAL' ? meal.value : undefined,
       },
     });
+    searched.value = true;
   });
 }
 function adopt(option: Schemas['FridgeClearOptionDto']) {
   void run(async () => {
-    if (!session.writable || !(await confirm('将方案加入 ' + target.value + ' 对应餐次？'))) return;
+    const extra =
+      option.scope === 'SINGLE_MEAL' && option.mealSlots[0]?.mealType === 'DINNER'
+        ? '（单餐模式会覆盖当晚原有晚餐安排）'
+        : '';
+    if (!session.writable || !(await confirm('将方案加入 ' + target.value + ' 对应餐次？' + extra))) return;
     const result = await api('/menus/fridge-clear/adopt', 'POST', {
       body: adoption(option, target.value),
     });
@@ -70,6 +77,7 @@ function adopt(option: Schemas['FridgeClearOptionDto']) {
             ? names.filter((x) => x !== item.displayName)
             : [...names, item.displayName];
           options = [];
+          searched = false;
         "
       >
         {{ item.displayName }} · {{ stock[item.status] }}
@@ -87,6 +95,7 @@ function adopt(option: Schemas['FridgeClearOptionDto']) {
       @update:model-value="
         scope = $event as typeof scope;
         options = [];
+        searched = false;
       "
     />
     <template v-if="scope === 'SINGLE_MEAL'"
@@ -109,6 +118,9 @@ function adopt(option: Schemas['FridgeClearOptionDto']) {
         "
     /></template>
     <button class="primary" :disabled="busy || !names.length" @tap="recommend">生成清冰箱菜谱</button>
+    <view v-if="searched && !busy && !options.length" class="card muted">
+      暂未匹配到含所选食材且符合宝宝红线的菜谱，建议多选几种常见食材或补充自家菜谱
+    </view>
     <view v-for="option in options" :key="option.optionId" class="card">
       <view class="subtitle">{{ option.title }}</view
       ><view>消耗库存：{{ option.matchedInventory.join('、') }}</view>

@@ -52,12 +52,19 @@ export function uncertainRecipeLabels(fields: string[]) {
   return [
     ...new Set(
       fields.map((field) =>
-        Object.hasOwn(uncertainFieldLabels, field) ? uncertainFieldLabels[field] : '其他内容',
+        Object.prototype.hasOwnProperty.call(uncertainFieldLabels, field) ? uncertainFieldLabels[field] : '其他内容',
       ),
     ),
   ]
 }
 export const counts = { '1': '1 道', '2': '2 道', '2_3': '2–3 道', '3': '3 道', '4': '4 道' } as const
+export const countOptions: ReadonlyArray<readonly [Schemas['DishCountRule'], string]> = [
+  ['1', '1 道'],
+  ['2', '2 道'],
+  ['2_3', '2–3 道'],
+  ['3', '3 道'],
+  ['4', '4 道'],
+]
 export const flavors = {
   HOME_LIGHT: '家常清淡',
   MILD_SPICY: '微辣',

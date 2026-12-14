@@ -3,7 +3,7 @@ page, uni-page-body {
   color: var(--c-ink);
   font-family: var(--font-body);
 }
-view, text, input, textarea, button { box-sizing: border-box; }
+view, text, input, textarea, button, scroll-view { box-sizing: border-box; }
 .page {
   position: relative;
   overflow-x: hidden;
@@ -14,7 +14,10 @@ view, text, input, textarea, button { box-sizing: border-box; }
   background: var(--j-paper-bg);
   background-size: var(--j-paper-size);
   color: var(--c-ink);
-  font: var(--fw-regular) max(var(--fs-body), var(--reading-min))/var(--lh-body) var(--font-body);
+  font-family: var(--font-body);
+  font-weight: var(--fw-regular);
+  font-size: max(var(--fs-body), var(--reading-min));
+  line-height: var(--lh-body);
 }
 .page-inner { position: relative; z-index: 1; }
 .j-blob {
@@ -132,7 +135,8 @@ input, textarea, .field {
   font: inherit;
 }
 textarea { height: var(--textarea-height); }
-label { display: block; margin-top: var(--sp-2); }
+label, .field-label { display: block; margin-top: var(--sp-2); }
+.field-group { margin-top: var(--sp-2); }
 .checked { text-decoration: line-through; }
 .divider { border-top: var(--bd-hair); margin: var(--sp-3) 0; padding-top: var(--sp-2); }
 .pre { white-space: pre-wrap; }

@@ -4,7 +4,7 @@ import LineIcon from "../../components/LineIcon.vue";
 import { computed, ref } from 'vue';
 import { api, type Schemas } from '../../api/client';
 import { addDays, dateKey, storage } from '../../domain';
-import { cached, copy, toast } from '../../services';
+import { cached, copy, present, toast } from '../../services';
 import { openTab, useAction } from '../../page';
 import { useSession } from '../../stores/session';
 import TabPage from '../../components/TabPage.vue';
@@ -33,7 +33,9 @@ const remaining = computed(
           !picked.value.some((i) => i.key === x.key),
       ).length || 0,
 );
+let loadSeq = 0;
 async function load() {
+  const seq = ++loadSeq;
   const query =
     scope.value === 'CUSTOM'
       ? { scope: scope.value, startDate: startDate.value, endDate: endDate.value }
@@ -44,20 +46,21 @@ async function load() {
     'groceries:' +
     (scope.value === 'CUSTOM' ? '' : dateKey() + ':') +
     JSON.stringify(query);
-  list.value = await cached(
+  const next = await cached(
     key,
     () => api('/groceries', 'GET', { query }),
     (timestamp) => {
       session.useCached(timestamp);
     },
   );
+  if (seq === loadSeq) list.value = next;
 }
 const reload = openTab(load);
 function change(value: string) {
   scope.value = value as Schemas['GroceryScope'];
   checked.value = [];
   picked.value = [];
-  void run(load);
+  void load().catch(present);
 }
 function pick(item: Schemas['GroceryItemDto']) {
   if (!session.writable || busy.value) return;
@@ -123,7 +126,7 @@ function remove(id: number) {
           if (endDate < startDate) endDate = startDate;
           checked = [];
           picked = [];
-          run(load);
+          load().catch(present);
         "
         ><view class="field">{{ startDate }}</view></picker
       >
@@ -136,7 +139,7 @@ function remove(id: number) {
           endDate = String($event.detail.value);
           checked = [];
           picked = [];
-          run(load);
+          load().catch(present);
         "
         ><view class="field">{{ endDate }}</view></picker
       >

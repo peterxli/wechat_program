@@ -58,7 +58,17 @@ function sync() {
 }
 const reload = openTab(async () => {
   if (!panel.value) sync();
+  if (session.pendingPanel === 'review') {
+    session.pendingPanel = '';
+    openReview();
+  }
 }, true);
+function formatLocalTime(iso: string) {
+  const d = new Date(iso);
+  if (!Number.isFinite(d.getTime())) return iso.slice(0, 16).replace('T', ' ');
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
 async function changed(message: string) {
   await session.refresh();
   sync();
@@ -78,6 +88,7 @@ function saveBaby() {
     babyErrors.value = validateBaby(baby.value);
     const first = Object.keys(babyErrors.value)[0];
     if (first) {
+      toast(babyErrors.value[first]);
       uni.pageScrollTo({ selector: '#baby-' + first });
       return;
     }
@@ -105,6 +116,7 @@ function saveAdult() {
     if (!session.writable || !adult.value) return;
     countError.value = validateAdult(adult.value.dinerCount);
     if (countError.value) {
+      toast(countError.value);
       uni.pageScrollTo({ selector: '#adult-count' });
       return;
     }
@@ -140,10 +152,14 @@ function editMember(value: Schemas['FamilyMemberDto']) {
 }
 function saveMember() {
   void run(async () => {
-    if (!session.writable || !member.value || !relation.value.trim()) return;
+    if (!session.writable || !member.value) return;
+    if (!relation.value.trim()) return toast('请填写家庭称呼');
     await api('/families/current/members/{memberId}', 'PUT', {
       params: { memberId: member.value.id },
-      body: { role: role.value, relationLabel: relation.value.trim() },
+      body: {
+        ...(creator.value ? { role: role.value } : {}),
+        relationLabel: relation.value.trim(),
+      },
     });
     panel.value = '';
     await changed('成员已更新');
@@ -235,7 +251,10 @@ async function subscribe() {
         <view>按当前月龄建议切换到{{ SEASONING_STAGE_LABELS[session.family.baby.recommendedStage] }}</view>
         <button
           v-if="session.writable"
-          @tap="baby.seasoningStage = session.family.baby.recommendedStage"
+          @tap="
+            baby.seasoningStage = session.family.baby.recommendedStage;
+            toast('已选中建议阶段，请点下方「保存宝宝档案」生效');
+          "
         >
           选用建议阶段
         </button>
@@ -270,6 +289,7 @@ async function subscribe() {
       @close="panel = ''"
     >
       <Choice
+        v-if="panel === 'invite' || creator"
         label="角色"
         :options="roles"
         :model-value="role"
@@ -285,7 +305,7 @@ async function subscribe() {
       <template v-else>
         <button v-if="!invite" class="primary" :disabled="busy" @tap="makeInvite">生成邀请</button>
         <view v-if="invite" class="card"
-          ><view>有效至 {{ invite.expiresAt.slice(0, 16).replace('T', ' ') }}</view
+          ><view>有效至 {{ formatLocalTime(invite.expiresAt) }}</view
           ><view class="row">
             <!-- #ifdef MP-WEIXIN -->
             <button class="primary" open-type="share">发给微信好友</button>
@@ -431,6 +451,7 @@ async function subscribe() {
 .review-tag { background: var(--j-hero-pill); color: var(--j-on-color); border: var(--bd-hero-edge); }
 .hero-num { font-size: var(--fs-hero); line-height: var(--lh-hero); color: var(--j-report-accent); }
 .ranks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); }
+@media (max-width: 360px) { .ranks { grid-template-columns: 1fr; } }
 .ranks .card { padding: var(--sp-3); }
 .ranks .subtitle { font-size: var(--fs-h3); }
 .nutrition-track { display: flex; height: var(--sp-2); overflow: hidden; border-radius: var(--r-pill); background: var(--c-bg-sunken); }

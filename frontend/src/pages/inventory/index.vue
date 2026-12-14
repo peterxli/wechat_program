@@ -100,7 +100,7 @@ function batch() {
         rawNames: raw.value.trim(),
         category: category.value,
         status: newStatus.value,
-        noteTag: note.value.trim(),
+        noteTag: note.value.trim() || undefined,
       },
     });
     toast(
@@ -192,7 +192,7 @@ function accept() {
     <StateBlock v-if="!items.length" title="家里库存还是空的" icon="inventory"
       :description="session.writable ? '上传一张山姆订单截图，或手动记下冰箱里的肉菜和半成品吧' : undefined" />
     <view v-else-if="!visible.length" class="card">没有符合筛选条件的食材</view>
-    <button v-if="visible.some((x) => x.status === 'OUT')" @tap="out = !out">
+    <button v-if="status !== 'OUT' && visible.some((x) => x.status === 'OUT')" @tap="out = !out">
       用完了（{{ visible.filter((x) => x.status === 'OUT').length }}）{{ out ? '收起' : '展开' }}
     </button>
     <view

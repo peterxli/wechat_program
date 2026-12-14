@@ -16,6 +16,7 @@ export const useSession = defineStore('session', () => {
   const user = ref<Schemas['CurrentUserDto'] | undefined>(cacheRead('session:user'))
   const family = ref<Schemas['FamilyDetailDto']>()
   const inviteToken = ref('')
+  const pendingPanel = ref('')
   const offline = ref(false)
   const cacheTimestamp = ref<number>()
   function useCached(timestamp?: number) {
@@ -70,6 +71,7 @@ export const useSession = defineStore('session', () => {
     user,
     family,
     inviteToken,
+    pendingPanel,
     elder,
     writable,
     offline,

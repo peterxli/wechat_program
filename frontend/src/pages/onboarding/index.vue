@@ -6,8 +6,8 @@ import { onLoad } from '@dcloudio/uni-app';
 import { api, type Schemas } from '../../api/client';
 import BabyForm from '../../components/BabyForm.vue';
 import AdultForm from '../../components/AdultForm.vue';
-import { validateAdult, validateBaby } from '../../domain';
-import { toast } from '../../services';
+import { dateAt, dateKey, validateAdult, validateBaby } from '../../domain';
+import { confirm, toast } from '../../services';
 import { useAction } from '../../page';
 import { useSession } from '../../stores/session';
 const session = useSession();
@@ -56,13 +56,19 @@ function submit() {
       countError.value = validateAdult(a.dinerCount);
       const first = Object.keys(errors.value)[0];
       if (first || countError.value) {
+        toast(first ? errors.value[first] : countError.value);
         uni.pageScrollTo({ selector: first ? '#baby-' + first : '#adult-count' });
         return;
+      }
+      const ageDays = Math.floor((dateAt(dateKey()).getTime() - dateAt(b.birthDate).getTime()) / 86400000);
+      if (ageDays < 180) {
+        const ok = await confirm('当前宝宝不足 6 月龄，系统精选食谱从 6 月龄辅食起步，确定先建家吗？');
+        if (!ok) return;
       }
       await api('/families', 'POST', {
         body: {
           familyName: name.value.trim() || undefined,
-          creatorRelationLabel: relation.value.trim(),
+          creatorRelationLabel: relation.value.trim() || '妈妈',
           babyNickname: b.nickname.trim(),
           babyBirthDate: b.birthDate,
           seasoningStage: b.seasoningStage,

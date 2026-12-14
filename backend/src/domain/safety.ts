@@ -114,8 +114,9 @@ export function evaluateSafety(subject: SafetySubject, r: RestrictionSet, audien
   } else {
     if (subject.minAgeMonths > r.ageMonths) blockers.push(`月龄不适合:需${subject.minAgeMonths}个月以上`);
     for (const h of r.hidden) {
-      if (subject.ingredients.some((i) => h.matchIngredient(i))) {
-        if (subject.supportsHiddenVeg) hiddenMatched.push(h.label);
+      if (subject.ingredients.some((i) => h.matchIngredient(i)) || h.matchName(subject.name)) {
+        const isCompositeHidden = subject.supportsHiddenVeg && subject.ingredients.length >= 3 && !h.matchName(subject.name);
+        if (isCompositeHidden) hiddenMatched.push(h.label);
         else blockers.push(`不太爱吃:${h.label}（仅可藏入复合菜）`);
       }
     }

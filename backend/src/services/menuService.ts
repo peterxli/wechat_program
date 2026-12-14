@@ -20,9 +20,12 @@ export async function invLite(deps: AppDeps, familyId: bigint) {
 }
 
 export async function reminderLowQuota(deps: AppDeps, fam: FamilyCtx): Promise<boolean> {
+  const hasDaily = !!deps.config.WECHAT_SUB_TEMPLATE_DAILY_SYNC;
+  const hasWeekly = !!deps.config.WECHAT_SUB_TEMPLATE_WEEKLY_PLAN;
+  if (!hasDaily && !hasWeekly) return false;
   const r = await deps.db.reminderSetting.findUnique({ where: { familyId_userId: { familyId: fam.familyId, userId: fam.userId } } });
   if (!r) return true;
-  return (r.dailyEnabled && r.dailyQuota <= 1) || (r.weeklyEnabled && r.weeklyQuota <= 1);
+  return (hasDaily && r.dailyEnabled && r.dailyQuota <= 1) || (hasWeekly && r.weeklyEnabled && r.weeklyQuota <= 1);
 }
 
 export async function mealDto(deps: AppDeps, familyId: bigint, mealId: bigint): Promise<MealPlanDtoT> {

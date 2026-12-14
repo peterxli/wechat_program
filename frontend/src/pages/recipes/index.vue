@@ -6,7 +6,7 @@ import { computed, ref } from 'vue';
 import { onReachBottom, onPullDownRefresh } from '@dcloudio/uni-app';
 import { api, type Schemas } from '../../api/client';
 import { audience, diners, meals, styles, validateRecipe, recipePayload, uncertainRecipeLabels } from '../../domain';
-import { cacheWrite, cached, confirm, toast } from '../../services';
+import { cacheWrite, cached, confirm, present, toast } from '../../services';
 import { openTab, useAction } from '../../page';
 import { useSession } from '../../stores/session';
 import { chooseAndUpload } from '../../media';
@@ -134,7 +134,9 @@ function save() {
   void run(async () => {
     if (!session.writable) return;
     errors.value = true;
-    if (Object.keys(validateRecipe(form.value)).length) return toast('请检查标红的字段');
+    const errs = validateRecipe(form.value);
+    const firstMsg = Object.values(errs)[0];
+    if (firstMsg) return toast(firstMsg);
     const body = recipePayload(form.value);
     if (draftIndex.value >= 0) {
       drafts.value[draftIndex.value].form = body;
@@ -257,7 +259,7 @@ function batch() {
       :model-value="scope"
       @update:model-value="
         scope = $event;
-        run(load);
+        load().catch(present);
       "
     />
     <view v-if="session.writable" class="row"
@@ -265,8 +267,8 @@ function batch() {
       ><button @tap="panel = 'history'">粘贴历史菜单</button></view
     >
     <view class="row"
-      ><input v-model="keyword" class="grow" placeholder="搜索菜名或食材" @confirm="run(load)" /><button
-        @tap="run(load)"
+      ><input v-model="keyword" class="grow" placeholder="搜索菜名或食材" @confirm="load().catch(present)" /><button
+        @tap="load().catch(present)"
       >
         搜索
       </button></view

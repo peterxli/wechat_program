@@ -73,20 +73,28 @@ export function rankReplacements(
   const inMeal = new Set<number>(meal.dishes.map((d) => (d.recipeId === null ? -1 : Number(d.recipeId))));
   const others = meal.dishes.filter((d) => d.id !== dish.id);
   const otherModels = others.map((d) => ({ target: d.dinerTarget as DinerTarget, m: modelFromDish(deps, d, mealType) }));
-  const pool = safePool(ctx, mealType, target, date, (r) => r.role === role && !inMeal.has(r.id) && !(opts.excludeRecipeIds?.has(r.id)));
+  const sameRolePool = safePool(ctx, mealType, target, date, (r) => r.role === role && !inMeal.has(r.id) && !(opts.excludeRecipeIds?.has(r.id)));
+  const widePool = safePool(ctx, mealType, target, date, (r) => !inMeal.has(r.id) && !(opts.excludeRecipeIds?.has(r.id)));
   const scored: Replacement[] = [];
-  for (const level of [3, 2, 1]) {
-    for (const r of pool) {
-      if (!usage.available(r, date, level)) continue;
-      const baby = [...otherModels.filter((o) => o.target === 'BABY').map((o) => o.m), ...(target === 'BABY' ? [r] : [])];
-      const adult = [...otherModels.filter((o) => o.target === 'ADULT').map((o) => o.m), ...(target === 'ADULT' ? [r] : [])];
-      const sharedAfter = mealType === 'DINNER' ? computeShared(baby, adult, deps.dict) : [];
-      const preserves = mealType === 'DINNER' && sharedAfter.length > 0;
-      let s = scoreRecipe(ctx, r, target, mealType, date, { preferInventory: true, seed: `swap|${dish.id}`, usage });
-      if (mealType === 'DINNER') s += preserves ? W_PRESERVE : -W_PRESERVE;
-      scored.push({ recipe: r, score: s, preservesOnePot: preserves, sharedAfter });
+  const scoreFrom = (pool: RecipeModel[], sameRoleBonus: number) => {
+    for (const level of [3, 2, 1, 0]) {
+      for (const r of pool) {
+        if (!usage.available(r, date, level)) continue;
+        const baby = [...otherModels.filter((o) => o.target === 'BABY').map((o) => o.m), ...(target === 'BABY' ? [r] : [])];
+        const adult = [...otherModels.filter((o) => o.target === 'ADULT').map((o) => o.m), ...(target === 'ADULT' ? [r] : [])];
+        const sharedAfter = mealType === 'DINNER' ? computeShared(baby, adult, deps.dict) : [];
+        const preserves = mealType === 'DINNER' && sharedAfter.length > 0;
+        let s = scoreRecipe(ctx, r, target, mealType, date, { preferInventory: true, seed: `swap|${dish.id}`, usage });
+        if (r.role === role) s += sameRoleBonus;
+        if (mealType === 'DINNER') s += preserves ? W_PRESERVE : -W_PRESERVE;
+        scored.push({ recipe: r, score: s, preservesOnePot: preserves, sharedAfter });
+      }
+      if (new Set(scored.map((x) => x.recipe.id)).size >= 3) break;
     }
-    if (scored.length >= 3) break;
+  };
+  scoreFrom(sameRolePool, 30);
+  if (new Set(scored.map((x) => x.recipe.id)).size < 3) {
+    scoreFrom(widePool, 30);
   }
   const seen = new Set<number>();
   return scored

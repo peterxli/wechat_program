@@ -16,7 +16,7 @@ import {
   weekdays,
   dateAt,
 } from '../../domain';
-import { cached, cacheWrite, confirm, copy, shareFallback, toast, cacheRead } from '../../services';
+import { cached, cacheWrite, confirm, copy, present, renew, shareFallback, toast, cacheRead } from '../../services';
 import { OfflineError } from '../../transport';
 import { openTab, useAction } from '../../page';
 import { useSession } from '../../stores/session';
@@ -36,12 +36,13 @@ const range = ref<Schemas['MenuRangeResponse']>();
 const view = ref('DAY');
 const day = computed(() => range.value?.days.find((x) => x.planDate === selected.value));
 const dayMeals = computed(() => day.value?.meals || []);
-const tomorrow = addDays(dateKey(), 1);
+const tomorrow = computed(() => addDays(dateKey(), 1));
 const tomorrowBanner = computed(
   () =>
     new Date().getHours() >= 20 &&
-    (range.value?.days.find((x) => x.planDate === tomorrow)?.hasPlan || tomorrowExists.value),
+    (range.value?.days.find((x) => x.planDate === tomorrow.value)?.hasPlan || tomorrowExists.value),
 );
+const hasRuleFallback = computed(() => dayMeals.value.some((m) => m.planSource === 'RULE_FALLBACK'));
 const tomorrowExists = ref(false);
 const panel = ref('');
 const activeMeal = ref<Meal>();
@@ -73,12 +74,16 @@ async function getRange(startDate: string, endDate: string) {
     session.useCached,
   );
 }
+let loadSeq = 0;
 async function load() {
+  const seq = ++loadSeq;
   const start = week.value;
   try {
     const data = await getRange(start, addDays(start, 6));
+    if (seq !== loadSeq) return;
     if (week.value === start) range.value = data;
   } catch (error) {
+    if (seq !== loadSeq) return;
     if (!(error instanceof OfflineError)) throw error;
     const stored = cacheRead<Schemas['MenuRangeResponse']>(
       session.familyKey + 'menu:day:' + selected.value,
@@ -95,8 +100,9 @@ async function load() {
           cacheWrite(session.familyKey + 'dish:' + dish.id, dish);
     }
   }
-  if (new Date().getHours() >= 20 && !session.offline && !dates.value.includes(tomorrow)) {
-    tomorrowExists.value = (await getRange(tomorrow, tomorrow)).days.some((x) => x.hasPlan);
+  if (new Date().getHours() >= 20 && !session.offline && !dates.value.includes(tomorrow.value)) {
+    const t = tomorrow.value;
+    tomorrowExists.value = (await getRange(t, t)).days.some((x) => x.hasPlan);
   }
 }
 const reload = openTab(load);
@@ -141,6 +147,27 @@ const dotTone = (kind: Schemas['MealType']) =>
 function goTab(key: string) {
   uni.switchTab({ url: '/pages/' + key + '/index' });
 }
+function openWeeklyReview() {
+  session.pendingPanel = 'review';
+  uni.switchTab({ url: '/pages/family/index' });
+}
+function tapReminderBanner() {
+  if (!session.writable || !session.user) return;
+  const tpl = session.user.reminderTemplates;
+  if (!tpl.dailySyncTemplateId && !tpl.weeklyPlanTemplateId) {
+    toast('当前尚未配置微信提醒模板');
+    return;
+  }
+  void run(async () => {
+    const ok = await renew(tpl);
+    if (ok) {
+      toast('已续订微信提醒');
+      await load();
+    } else {
+      toast('请在微信小程序内完成订阅授权');
+    }
+  });
+}
 function weekMeal(date: string, kind: Schemas['MealType']) {
   return range.value?.days.find(day => day.planDate === date)?.meals.find(meal => meal.mealType === kind);
 }
@@ -160,7 +187,7 @@ function go(date: string) {
   if (week.value !== start) {
     week.value = start;
     range.value = undefined;
-    void run(load);
+    void load().catch(present);
   }
 }
 function jump(offset: number) {
@@ -200,44 +227,62 @@ function openGeneration() {
 function generationScope(value: string) {
   generation.value = value;
   generateDate.value =
-    value === 'TOMORROW' ? tomorrow : value === 'WEEK' ? addDays(monday(), 7) : selected.value;
+    value === 'TOMORROW' ? tomorrow.value : value === 'WEEK' ? addDays(monday(), 7) : selected.value;
   generateEnd.value = value === 'WEEK' ? addDays(generateDate.value, 6) : generateDate.value;
 }
-async function generate(mode: 'FILL_EMPTY' | 'OVERWRITE_ALL') {
+function validateGenerationParams() {
+  if (generateEnd.value < generateDate.value) {
+    toast('结束日期不能早于开始日期');
+    return null;
+  }
   const days =
     Math.round((dateAt(generateEnd.value).getTime() - dateAt(generateDate.value).getTime()) / 86400000) +
     1;
-  if (!session.writable || busy.value) return;
-  if (!Number.isInteger(days) || days < 1 || days > 14 || generateDate.value < dateKey())
-    return toast('请选择今天起连续 1–14 天');
+  if (!Number.isInteger(days) || days < 1 || days > 14 || generateDate.value < dateKey()) {
+    toast('请选择今天起连续 1–14 天');
+    return null;
+  }
   if (
     !Number.isInteger(adult.value.dinerCount) ||
     adult.value.dinerCount < 1 ||
     adult.value.dinerCount > 8
-  )
-    return toast('晚餐人数须为 1–8');
+  ) {
+    toast('晚餐人数须为 1–8');
+    return null;
+  }
+  return days;
+}
+async function generate(mode: 'FILL_EMPTY' | 'OVERWRITE_ALL') {
+  if (!session.writable || busy.value) return;
+  const days = validateGenerationParams();
+  if (!days) return;
   session.subscribe();
   void run(async () => {
-    const result = await api('/menus/generate', 'POST', {
-      body: {
-        startDate: generateDate.value,
-        days,
-        preferInventory: prefer.value,
-        overwriteMode: mode,
-        adultDinerCountOverride: adult.value.dinerCount,
-        adultDishCountRuleOverride: adult.value.dishCountRule,
-        adultIncludeStapleOverride: adult.value.includeStaple,
-      },
-    });
-    toast('已生成 ' + result.generatedDays + ' 天菜单，晚餐已优先匹配一锅出并同步更新买菜清单');
-    selected.value = generateDate.value;
-    week.value = monday(selected.value);
-    await changed();
+    try {
+      const result = await api('/menus/generate', 'POST', {
+        body: {
+          startDate: generateDate.value,
+          days,
+          preferInventory: prefer.value,
+          overwriteMode: mode,
+          adultDinerCountOverride: adult.value.dinerCount,
+          adultDishCountRuleOverride: adult.value.dishCountRule,
+          adultIncludeStapleOverride: adult.value.includeStaple,
+        },
+      });
+      toast('已生成 ' + result.generatedDays + ' 天菜单，晚餐已优先匹配一锅出并同步更新买菜清单');
+      selected.value = generateDate.value;
+      week.value = monday(selected.value);
+      await changed();
+    } catch (error) {
+      close();
+      throw error;
+    }
   }, refreshConflict);
 }
 function checkGenerate() {
+  if (!validateGenerationParams()) return;
   void run(async () => {
-    if (generateEnd.value < generateDate.value) return toast('结束日期不能早于开始日期');
     const existing = await getRange(generateDate.value, generateEnd.value);
     panel.value = existing.days.some((x) => x.hasPlan) ? 'overwrite' : 'confirmGenerate';
   });
@@ -382,7 +427,7 @@ function saveFeedback() {
       </view>
     </view>
 
-    <view class="today-hero">
+    <view class="today-hero" :class="{ 'is-elder': session.elder }">
       <view class="today-hero-top row between">
         <view class="today-date-wrap">
           <text class="today-day-num numeric">{{ selected.slice(-2) }}</text>
@@ -391,9 +436,16 @@ function saveFeedback() {
             <text>{{ dayMeals.length ? '已排 ' + dayMeals.length + ' 餐' : '今日待排餐' }}</text>
           </view>
         </view>
-        <view class="today-hero-pill">
+        <view
+          class="today-hero-pill"
+          @tap="!dinnerMeal && session.writable && openGeneration()"
+        >
           <text class="hero-pill-k">{{ heroShared.length ? '今晚一锅出共用' : '宝宝每日食谱' }}</text>
-          <text class="hero-pill-v">{{ heroShared.length ? heroShared.join(' · ') : (dinnerMeal?.babyDishes[0]?.name || '点击一键排餐') }}</text>
+          <text class="hero-pill-v">{{
+            heroShared.length
+              ? heroShared.join(' · ')
+              : dinnerMeal?.babyDishes[0]?.name || (session.writable ? '点击一键排餐' : '暂未排餐')
+          }}</text>
         </view>
       </view>
       <view class="today-hero-tip">
@@ -428,10 +480,10 @@ function saveFeedback() {
     <view
       v-if="range?.lowReminderQuota && session.writable"
       class="banner warn"
-      @tap="session.subscribe()"
+      @tap="tapReminderBanner"
       >晚间提醒次数即将用完，点此一键续订以保持每日 20:30 准时提醒</view
     >
-    <view class="card calendar">
+    <view class="card calendar" :class="{ 'is-elder': session.elder }">
       <view class="row between"
         ><button aria-label="上一周" @tap="jump(-1)">‹</button
         ><text>{{ dates[0] }} 至 {{ dates[6] }}</text
@@ -492,11 +544,12 @@ function saveFeedback() {
     </scroll-view>
     <template v-else>
       <view v-if="dayMeals.length" class="row"><button @tap="openShare()">复制全天菜单</button></view>
+      <view v-if="hasRuleFallback" class="banner info">智能排餐暂时不可用，已按家里的规则排好，可以照常使用</view>
       <StateBlock v-else-if="!range" loading />
       <StateBlock v-else title="这一天还没有安排菜单" icon="menu"
-        :description="session.writable ? '点右上角「一键排餐」排好一周，或试试「清冰箱」' : undefined" />
-      <view v-for="kind in mealTypes" :key="kind" class="meal-layout">
-        <view class="meal-time">
+        :description="session.writable ? '点上方「一键排餐」排好一周，或试试「清冰箱」' : undefined" />
+      <view v-for="kind in mealTypes" :key="kind" class="meal-layout" :class="{ 'is-elder': session.elder }">
+        <view v-if="!session.elder" class="meal-time">
           <text class="numeric meal-clock">{{ mealClocks[kind] }}</text>
           <text class="meal-kind-short">{{ meals[kind] }}</text>
         </view>
@@ -547,7 +600,7 @@ function saveFeedback() {
               <view v-if="session.elder" class="how pre">{{ [dish.steps, dish.babyPrepNotes].filter(Boolean).join('\n') || '暂无做法' }}</view>
               <view class="row"
                 ><text v-if="dish.isFrozenSemi" class="chip info">冷冻半成品</text
-                ><text v-for="tag in dish.inventoryTags" :key="tag" class="chip">{{ tag }}</text
+                ><text v-for="tag in dish.inventoryTags.filter((t) => t !== '冷冻半成品')" :key="tag" class="chip">{{ tag }}</text
                 ><text v-if="dish.hiddenMatchedIngredients.length" class="chip"
                   >已藏入：{{ dish.hiddenMatchedIngredients.join('、') }}</text
                 ><text v-if="dish.feedback" class="chip">{{ ratings[dish.feedback.rating] }}</text></view
@@ -556,15 +609,14 @@ function saveFeedback() {
               <button v-if="session.writable" :disabled="busy" @tap="swap(meal, dish)">换一换</button>
             </view>
           </template>
-          <view v-if="meal.planSource === 'RULE_FALLBACK'" class="banner info">智能排餐暂时不可用，已按家里的规则排好，可以照常使用</view>
-          <view v-else-if="meal.aiDisclaimer" class="muted">{{ meal.aiDisclaimer }}</view>
+          <view v-if="meal.planSource !== 'RULE_FALLBACK' && meal.aiDisclaimer" class="muted">{{ meal.aiDisclaimer }}</view>
           <view class="row">
-            <button class="strong" @tap="openShare(meal)"><LineIcon name="copy" />
+            <button class="strong" @tap="openShare(meal)"><LineIcon name="copy" tone="light" />
               {{ kind === 'LUNCH' ? '复制发奶奶' : kind === 'DINNER' ? '复制发阿姨' : '复制菜单' }}
             </button>
             <template v-if="session.writable"
-              ><button @tap="whole(meal)">换整餐</button
-              ><button @tap="openFeedback(meal)">记反馈</button></template
+              ><button :disabled="busy" @tap="whole(meal)">换整餐</button
+              ><button :disabled="busy" @tap="openFeedback(meal)">记反馈</button></template
             >
           </view>
         </template>
@@ -591,7 +643,7 @@ function saveFeedback() {
         </view>
       </view>
 
-      <view v-if="session.writable" class="report-anchor row between" @tap="goTab('family')">
+      <view v-if="session.writable" class="report-anchor row between" @tap="openWeeklyReview">
         <view class="grow">
           <text class="report-kicker">WEEKLY NUTRITION</text>
           <view class="report-title">一周营养与最爱周报</view>
@@ -772,7 +824,7 @@ function saveFeedback() {
   background: var(--j-hero-grad); box-shadow: var(--j-hero-shadow); color: var(--j-on-color);
   transform: rotate(-0.3deg);
 }
-.mode-elder .today-hero { transform: none; }
+.today-hero.is-elder { transform: none; }
 .today-hero-top { align-items: flex-start; gap: var(--sp-2); }
 .today-date-wrap { display: flex; align-items: baseline; gap: var(--sp-2); }
 .today-day-num { font-size: var(--hero-date-size); font-weight: var(--fw-semibold); line-height: var(--lh-hero); }
@@ -800,7 +852,7 @@ function saveFeedback() {
 .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--sp-1); margin-top: var(--sp-2); }
 .days button { flex-direction: column; padding: var(--sp-1) 0; position: relative; min-width: 0; border: none; border-radius: var(--r-sm); background: transparent; }
 .days button.day-selected { background: var(--c-brand); color: var(--j-on-color); box-shadow: var(--j-hero-shadow); transform: translateY(calc(var(--sp-1) * -0.5)); }
-.mode-elder .days button.day-selected { background: var(--c-ink); box-shadow: none; transform: none; }
+.calendar.is-elder .days button.day-selected { background: var(--c-ink); box-shadow: none; transform: none; }
 .dot { width: var(--calendar-dot); height: var(--calendar-dot); background: var(--c-brand); border-radius: var(--r-pill); }
 .day-selected .dot { background: var(--j-on-color); }
 .dot.red { background: var(--c-danger); }
@@ -829,8 +881,7 @@ function saveFeedback() {
 .mc-dinner { background: var(--j-mc-dinner); }
 .mc-snack { background: var(--j-mc-snack); }
 
-.mode-elder .meal-layout { display: block; }
-.mode-elder .meal-time { display: none; }
+.meal-layout.is-elder { display: block; }
 .dish { border-top: var(--bd-hair); padding: var(--sp-3) 0; }
 .dish.danger { border: var(--bd-danger); border-radius: var(--r-sm); padding: var(--sp-2); margin: var(--sp-2) 0; }
 .dinner { margin: var(--sp-3) 0 var(--sp-1); }
