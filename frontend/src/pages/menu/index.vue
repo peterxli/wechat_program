@@ -373,7 +373,6 @@ function openShare(meal?: Meal, label?: string) {
   });
 }
 function copyShare() {
-  session.subscribe();
   const meal = activeMeal.value;
   copy(
     share.value,
@@ -383,6 +382,7 @@ function copyShare() {
       recipient.value +
       '吧',
   );
+  session.subscribe();
 }
 function openFeedback(meal: Meal) {
   activeMeal.value = meal;

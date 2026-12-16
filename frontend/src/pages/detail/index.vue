@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { api, ApiError, type Schemas } from '../../api/client'
+import { usePrivacy } from '../../stores/privacy'
 import { useSession } from '../../stores/session'
 import { cached, cacheRead, cacheWrite, copy, present, toast } from '../../services'
 import { chooseAndUpload } from '../../media'
@@ -16,6 +17,7 @@ import OfflineBar from '../../components/OfflineBar.vue'
 type Recipe = Schemas['RecipeDto']
 type Dish = Schemas['MealPlanDishDto']
 const session = useSession()
+const privacyStore = usePrivacy()
 const { themeClass } = useTheme()
 const { busy, run } = useAction()
 const recipe = ref<Recipe>()
@@ -100,6 +102,14 @@ function copySteps() {
       :default-diner="recipe.targetAudience === 'ADULT_ONLY' ? 'ADULT' : 'BABY'"
       @close="schedule = false" @saved="schedule = false; toast('已加入菜单')" />
     <PrivacyAuthModal v-if="privacy && session.writable" @close="privacy = false" @agreed="photo" />
+    <PrivacyAuthModal
+      v-if="privacyStore.open"
+      :title="privacyStore.title"
+      :description="privacyStore.description"
+      :confirm-text="privacyStore.confirmText"
+      @close="privacyStore.disagree()"
+      @agreed="privacyStore.agree()"
+    />
   </view>
 </template>
 <style scoped>.detail-actions { margin-top: var(--section-gap); }</style>

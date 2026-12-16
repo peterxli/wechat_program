@@ -10,11 +10,34 @@ export function confirm(content: string, title = '请确认') {
   )
 }
 export function copy(text: string, success: string) {
+  const data = String(text ?? '')
+  if (!data.trim()) {
+    toast('暂无可复制的内容')
+    return
+  }
   uni.setClipboardData({
-    data: text,
+    data,
     showToast: false,
-    success: () => toast(success),
-    fail: () => toast('复制失败，请重试'),
+    success: () => {
+      try {
+        uni.hideToast()
+      } catch {
+        /* Ignore hideToast errors on runtimes without a native clipboard toast. */
+      }
+      toast(success)
+    },
+    fail: (err) => {
+      console.warn('[copy] setClipboardData failed', err)
+      const errno = (err as { errno?: number } | undefined)?.errno
+      const errMsg = String((err as { errMsg?: string } | undefined)?.errMsg || '')
+      if (errno === 112 || /not declared in the privacy agreement/i.test(errMsg)) {
+        toast('请先在小程序后台隐私指引中补充「剪贴板」权限')
+      } else if (errno === 104 || errno === 103 || /privacy permission/i.test(errMsg)) {
+        toast('请先同意小程序隐私保护指引后再复制')
+      } else {
+        toast('复制失败，请重试')
+      }
+    },
   })
 }
 export function cacheRead<T>(key: string): T | undefined {

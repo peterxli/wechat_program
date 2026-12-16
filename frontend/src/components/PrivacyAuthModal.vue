@@ -1,6 +1,22 @@
 <script setup lang="ts">
 import Sheet from './Sheet.vue';
 import { toast } from '../services';
+import { PRIVACY_AGREE_BUTTON_ID } from '../stores/privacy';
+
+withDefaults(
+  defineProps<{
+    title?: string;
+    description?: string;
+    confirmText?: string;
+    buttonId?: string;
+  }>(),
+  {
+    title: '图片使用与隐私',
+    description: '仅将你选中的图片用于食材识别或菜谱配图。请避免选入含姓名、地址等个人信息的图片。',
+    confirmText: '同意并选择图片',
+    buttonId: PRIVACY_AGREE_BUTTON_ID,
+  },
+);
 
 const emit = defineEmits<{ close: []; agreed: [] }>();
 
@@ -19,22 +35,21 @@ function onAgree() {
 }
 </script>
 <template>
-  <Sheet title="图片使用与隐私" @close="$emit('close')">
-    <view class="card"
-      >仅将你选中的图片用于食材识别或菜谱配图。请避免选入含姓名、地址等个人信息的图片。</view
-    >
+  <Sheet :title="title" elevated @close="$emit('close')">
+    <view class="card">{{ description }}</view>
     <!-- #ifdef MP-WEIXIN -->
     <button @tap="privacyContract">查看小程序隐私保护指引</button>
     <button
+      :id="buttonId"
       class="primary"
       open-type="agreePrivacyAuthorization"
       @agreeprivacyauthorization="onAgree"
     >
-      同意并选择图片
+      {{ confirmText }}
     </button>
     <!-- #endif -->
     <!-- #ifndef MP-WEIXIN -->
-    <button class="primary" @tap="onAgree">同意并选择图片</button>
+    <button class="primary" @tap="onAgree">{{ confirmText }}</button>
     <!-- #endif -->
   </Sheet>
 </template>

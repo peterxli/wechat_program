@@ -2,11 +2,14 @@
 import TabNav from './TabNav.vue'
 import OfflineBar from './OfflineBar.vue'
 import StateBlock from './StateBlock.vue'
+import PrivacyAuthModal from './PrivacyAuthModal.vue'
+import { usePrivacy } from '../stores/privacy'
 import { useSession } from '../stores/session'
 import { useTheme } from '../useTheme'
 defineProps<{ current: string; admin?: boolean; dock?: boolean }>()
 defineEmits<{ retry: [] }>()
 const session = useSession()
+const privacy = usePrivacy()
 const { themeClass, elder } = useTheme()
 </script>
 <template>
@@ -23,6 +26,14 @@ const { themeClass, elder } = useTheme()
         <button class="primary" @tap="$emit('retry')">重试</button>
       </StateBlock>
       <TabNav v-if="session.user?.hasFamily" :current="current" />
+      <PrivacyAuthModal
+        v-if="privacy.open"
+        :title="privacy.title"
+        :description="privacy.description"
+        :confirm-text="privacy.confirmText"
+        @close="privacy.disagree()"
+        @agreed="privacy.agree()"
+      />
     </view>
   </view>
 </template>

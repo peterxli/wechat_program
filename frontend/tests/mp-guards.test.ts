@@ -40,4 +40,15 @@ describe('mp-weixin compiler & runtime safety guards', () => {
     const domain = readFileSync(resolve(srcRoot, 'domain.ts'), 'utf8')
     expect(domain).not.toContain('Object.hasOwn(')
   })
+
+  it('wires global wx.onNeedPrivacyAuthorization and clipboard privacy errors for setClipboardData', () => {
+    const app = readFileSync(resolve(srcRoot, 'App.vue'), 'utf8')
+    const privacyStore = readFileSync(resolve(srcRoot, 'stores/privacy.ts'), 'utf8')
+    const modal = readFileSync(resolve(srcRoot, 'components/PrivacyAuthModal.vue'), 'utf8')
+    const services = readFileSync(resolve(srcRoot, 'services.ts'), 'utf8')
+    expect(app).toContain('privacy.init()')
+    expect(privacyStore).toContain('onNeedPrivacyAuthorization')
+    expect(modal).toContain(':id="buttonId"')
+    expect(services).toContain('errno === 112')
+  })
 })

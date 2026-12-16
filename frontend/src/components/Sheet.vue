@@ -1,9 +1,9 @@
 <script setup lang="ts">
-defineProps<{ title: string; scrollTarget?: string }>();
+defineProps<{ title: string; scrollTarget?: string; elevated?: boolean }>();
 defineEmits<{ close: [] }>();
 </script>
 <template>
-  <view class="scrim">
+  <view class="scrim" :class="{ elevated }">
     <view class="scrim-mask" @tap="$emit('close')" />
     <view class="sheet-shell" @tap.stop>
       <view class="grab" />
@@ -25,6 +25,9 @@ defineEmits<{ close: [] }>();
   display: flex;
   align-items: flex-end;
   justify-content: center;
+}
+.scrim.elevated {
+  z-index: 200;
 }
 .scrim-mask {
   position: absolute;
